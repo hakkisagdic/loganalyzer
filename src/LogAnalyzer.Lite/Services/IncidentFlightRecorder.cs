@@ -1,24 +1,55 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using System.Threading;
+using LogAnalyzer.Lite.Configuration;
 using LogAnalyzer.Lite.Models;
 
 namespace LogAnalyzer.Lite.Services;
 
-public class IncidentFlightRecorder
+/// <summary>
+/// Olay halka tamponu ve disk spool'u.
+///
+/// <para>
+/// <b>Spool tek bir arka plan döngüsünden yazılıyor</b> ve kapanışta son bir
+/// kez boşaltılıyor (<see cref="StopAsync"/>). Eski hâli her olay için ayrı
+/// bir <c>Task.Run</c> açıyordu; kapanış sırasında yarım kalan yazımın ya da
+/// son olayın kaybolmadığını söyleyen hiçbir şey yoktu.
+/// </para>
+///
+/// <para>
+/// <b>Boş depoya örnek olay eklenmiyor.</b> Eski hâli depo boşsa
+/// <c>TRK-INIT-*</c> adında sahte bir olay yazıyordu; birim yanlış
+/// bağlandığında "1 olay" görünüyor ve sessizce boş başlamayı
+/// maskeliyordu. Boş depo artık boş görünüyor ve açılışta kaç olay
+/// yüklendiği loglanıyor.
+/// </para>
+///
+/// <para>
+/// <b>Tam trafik günlüğü:</b> gelen ve giden çağrıların hepsi (başarılı olanlar
+/// dahil) saklanıyor; <see cref="LiteSettings.MaxEvents"/> ve
+/// <see cref="LiteSettings.RetentionHours"/> sınırlıyor. Hiçbir alan ham olarak
+/// saklanmaz: bkz. <see cref="TrafficRedactor"/>.
+/// </para>
+/// </summary>
+internal sealed class IncidentFlightRecorder : IHostedService, IDisposable
 {
+    public const string StorageFileName = "incidents-flight-recorder.json";
+
+    private const int MaxQueryLimit = 1000;
+
+    private static readonly JsonSerializerOptions StorageJson = new() { WriteIndented = true };
+
+    private readonly AlertWebhookNotifier _notifier;
+    private readonly LiteStorage _storage;
+    private readonly ILogger<IncidentFlightRecorder> _logger;
+    private readonly LiteSettings _settings;
     private readonly List<IncidentRecord> _events = new();
-    private readonly string _dataDir;
-    private readonly string _storageFile;
-    private readonly int _maxEvents;
-    private readonly int _retentionHours;
-    private readonly object _diskLock = new();
     private readonly DateTime _startTime = DateTime.UtcNow;
-    private readonly AlertWebhookNotifier? _notifier;
+    private readonly object _diskLock = new();
+
+    // En fazla bir bekleyen yazım: iki olay arka arkaya gelirse tek yazım yeter.
+    private readonly SemaphoreSlim _saveSignal = new(0, 1);
+    private readonly CancellationTokenSource _stopping = new();
+    private Task _saveLoop = Task.CompletedTask;
+    private int _stopRequested;
 
     private long _totalIngested;
     private long _successfulRequests;
@@ -30,48 +61,75 @@ public class IncidentFlightRecorder
     private double _totalDurationMs;
     private DateTime? _lastIncidentTime;
 
-    private static readonly Regex SecretJsonRegex = new(
-        @"""(password|parola|sifre|passphrase|apiKey|api_key|secret|clientSecret|client_secret|webhookSecret|accessToken|refreshToken|token|pfxPassword|donglePin|cloudHsmApiKey|restApiToken|integratorPassword)""\s*:\s*""[^""]*""",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    private static readonly Regex SecretHeaderRegex = new(
-        @"(?m)^((?:Authorization|Proxy-Authorization|Cookie|Set-Cookie|X-Api-Key|X-Session-Token|X-Support-Service-Token|X-LogAnalyzer-Ingest-Token|X-LogAnalyzer-Admin-Token|[^\r\n:]*?(?:Secret|Password|Token|Api-Key|Pin)))\s*:\s*.*$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    public IncidentFlightRecorder(string dataDir, AlertWebhookNotifier? notifier = null, int maxEvents = 10000, int retentionHours = 168)
+    public IncidentFlightRecorder(AlertWebhookNotifier notifier, LiteStorage storage, LiteSettings settings, ILogger<IncidentFlightRecorder> logger)
     {
-        _dataDir = dataDir;
         _notifier = notifier;
-        _maxEvents = Math.Max(100, maxEvents);
-        _retentionHours = Math.Max(1, retentionHours);
-        Directory.CreateDirectory(_dataDir);
-        _storageFile = Path.Combine(_dataDir, "incidents-flight-recorder.json");
+        _settings = settings;
+        _storage = storage;
+        _logger = logger;
 
+        // Diskten mevcut kaydedilmiş olayları geri yükle (Persistence / Spool recovery)
         LoadFromDisk();
+    }
 
-        lock (_diskLock)
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _saveLoop = Task.Run(() => SaveLoopAsync(_stopping.Token), CancellationToken.None);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Döngüyü durdurur ve son boşaltmayı yapar. <b>İdempotent ve
+    /// <see cref="Dispose"/>'dan sonra da güvenli</b>: barındırıcı bu yöntemi
+    /// birden fazla kez çağırabiliyor ve sıra garanti değil (ölçüldü:
+    /// <c>WebApplicationFactory</c> kapanışında <c>RunAsync</c>'in kendi
+    /// durdur+at yolu fabrikanın <c>StopAsync</c>'iyle yarışıyor). İptal yalnızca
+    /// bir kez yapılıyor; son boşaltma her çağrıda — yazım kilitli ve aynı
+    /// içeriği yazıyor.
+    /// </summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (TryRequestStop())
         {
-            if (_events.Count == 0)
+            try
             {
-                RecordEventInternal(new IncidentRecord
-                {
-                    TrackingId = "TRK-INIT-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(),
-                    Timestamp = DateTime.UtcNow,
-                    Level = "Info",
-                    IsIncident = false,
-                    Direction = "Inbound",
-                    Provider = "system",
-                    Operation = "Bootstrap",
-                    Source = "SystemBootstrap",
-                    Endpoint = "/health",
-                    HttpMethod = "GET",
-                    HttpStatus = 200,
-                    DurationMs = 12.4,
-                    ErrorMessage = "LogAnalyzer Lite initialized with full inbound/outbound traffic journal and disk spooling enabled.",
-                    Metadata = new Dictionary<string, string> { { "profile", "lite" }, { "spool", "active" } }
-                }, notify: false);
+                await _saveLoop.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Döngü iptalle bitiyor; son boşaltma aşağıda.
             }
         }
+
+        SaveToDisk();
+    }
+
+    public void Dispose()
+    {
+        // StopAsync hiç çağrılmadıysa döngü asılı kalmasın.
+        TryRequestStop();
+        _stopping.Dispose();
+        _saveSignal.Dispose();
+    }
+
+    /// <returns>Durdurmayı bu çağrı istediyse <c>true</c>.</returns>
+    private bool TryRequestStop()
+    {
+        if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            _stopping.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Eşzamanlı bir Dispose kaynağı çoktan bıraktı; döngü de onunla bitti.
+        }
+
+        return true;
     }
 
     public IngestResponse Ingest(IngestRequest request)
@@ -84,54 +142,59 @@ public class IncidentFlightRecorder
                       || string.Equals(request.Level, "Fatal", StringComparison.OrdinalIgnoreCase)
                       || (!string.IsNullOrWhiteSpace(request.ErrorMessage) && !string.Equals(request.Level, "Info", StringComparison.OrdinalIgnoreCase));
 
+        var metadata = TrafficRedactor.RedactMetadata(request.Metadata);
+
         var trackingId = string.IsNullOrWhiteSpace(request.TrackingId)
             ? $"{(isError ? "ERR" : "TRK")}-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}"
             : request.TrackingId!;
 
-        var direction = string.IsNullOrWhiteSpace(request.Direction)
-            ? (request.Metadata != null && request.Metadata.TryGetValue("direction", out var mdDir) && !string.IsNullOrWhiteSpace(mdDir) ? mdDir : "Inbound")
-            : request.Direction!;
+        var direction = !string.IsNullOrWhiteSpace(request.Direction)
+            ? request.Direction!
+            : (metadata.TryGetValue("direction", out var mdDir) && !string.IsNullOrWhiteSpace(mdDir) ? mdDir : "Inbound");
 
         var level = !string.IsNullOrWhiteSpace(request.Level)
             ? request.Level!
             : (status >= 500 ? "Fatal" : (isError ? "Error" : "Info"));
 
+        var requestPayload = TrafficRedactor.RedactPayload(request.RequestPayload, out var requestTruncated);
+        var responsePayload = TrafficRedactor.RedactPayload(request.ResponsePayload, out var responseTruncated);
+
         var record = new IncidentRecord
         {
             Id = string.IsNullOrWhiteSpace(request.Id) ? Guid.NewGuid().ToString("N") : request.Id!,
             TrackingId = trackingId,
-            CorrelationId = request.CorrelationId ?? (request.Metadata != null && request.Metadata.TryGetValue("correlationId", out var cid) ? cid : null),
-            TraceId = request.TraceId ?? (request.Metadata != null && request.Metadata.TryGetValue("traceId", out var tid) ? tid : null),
-            TenantId = request.TenantId ?? (request.Metadata != null && request.Metadata.TryGetValue("tenantId", out var tnt) ? tnt : "default"),
+            CorrelationId = request.CorrelationId ?? (metadata.TryGetValue("correlationId", out var cid) ? cid : null),
+            TraceId = request.TraceId ?? (metadata.TryGetValue("traceId", out var tid) ? tid : null),
+            TenantId = request.TenantId ?? (metadata.TryGetValue("tenantId", out var tnt) ? tnt : "default"),
             Direction = direction,
-            Provider = request.Provider ?? (request.Metadata != null && request.Metadata.TryGetValue("provider", out var prv) ? prv : null),
-            Operation = request.Operation ?? (request.Metadata != null && request.Metadata.TryGetValue("operation", out var op) ? op : null),
+            Provider = request.Provider ?? (metadata.TryGetValue("provider", out var prv) ? prv : null),
+            Operation = request.Operation ?? (metadata.TryGetValue("operation", out var op) ? op : null),
             Timestamp = request.Timestamp ?? DateTime.UtcNow,
             Level = level,
             IsIncident = isError,
             IsBusinessFailure = request.IsBusinessFailure,
             Source = request.Source ?? "IntegrationGateway",
-            Endpoint = request.Endpoint ?? "/",
+            Endpoint = TrafficRedactor.RedactText(request.Endpoint) ?? "/",
             HttpMethod = request.HttpMethod ?? "POST",
             HttpStatus = status,
             DurationMs = duration,
             ClientIp = request.ClientIp,
-            ErrorMessage = isError ? (request.ErrorMessage ?? $"HTTP Error {status}") : request.ErrorMessage,
+            ErrorMessage = TrafficRedactor.RedactText(isError ? (request.ErrorMessage ?? $"HTTP Error {status}") : request.ErrorMessage),
             ExceptionType = request.ExceptionType,
-            StackTrace = request.StackTrace,
-            RequestHeaders = RedactHeaders(request.RequestHeaders),
-            RequestPayload = RedactPayload(request.RequestPayload),
-            ResponsePayload = RedactPayload(request.ResponsePayload),
+            StackTrace = TrafficRedactor.RedactText(request.StackTrace),
+            RequestHeaders = TrafficRedactor.RedactHeaders(request.RequestHeaders),
+            RequestPayload = requestPayload,
+            ResponsePayload = responsePayload,
             RequestBytes = request.RequestBytes,
             ResponseBytes = request.ResponseBytes,
             RequestSha256 = request.RequestSha256,
             ResponseSha256 = request.ResponseSha256,
-            RequestCaptureComplete = request.RequestCaptureComplete ?? true,
-            ResponseCaptureComplete = request.ResponseCaptureComplete ?? true,
-            Metadata = request.Metadata ?? new Dictionary<string, string>()
+            RequestCaptureComplete = (request.RequestCaptureComplete ?? true) && !requestTruncated,
+            ResponseCaptureComplete = (request.ResponseCaptureComplete ?? true) && !responseTruncated,
+            Metadata = metadata,
         };
 
-        RecordEventInternal(record, notify: isError);
+        RecordEvent(record);
 
         return new IngestResponse
         {
@@ -140,71 +203,71 @@ public class IncidentFlightRecorder
             IsIncident = isError,
             Message = isError
                 ? "Incident captured and persisted in flight recorder."
-                : "Event captured and persisted in flight recorder."
+                : "Event captured and persisted in flight recorder.",
         };
     }
 
-    private void RecordEventInternal(IncidentRecord record, bool notify)
+    private void RecordEvent(IncidentRecord record)
     {
         lock (_diskLock)
         {
-            var existingIdx = _events.FindIndex(e => string.Equals(e.Id, record.Id, StringComparison.OrdinalIgnoreCase));
-            if (existingIdx >= 0)
-            {
-                _events[existingIdx] = record;
-                SaveToDiskLocked();
-                return;
-            }
+            var existing = _events.FindIndex(e => string.Equals(e.Id, record.Id, StringComparison.OrdinalIgnoreCase));
 
-            _events.Add(record);
-            Interlocked.Increment(ref _totalIngested);
-            _totalDurationMs += record.DurationMs;
-
-            if (string.Equals(record.Direction, "Outbound", StringComparison.OrdinalIgnoreCase))
+            if (existing >= 0)
             {
-                Interlocked.Increment(ref _outboundCount);
+                _events[existing] = record;
             }
             else
             {
-                Interlocked.Increment(ref _inboundCount);
-            }
+                _events.Add(record);
+                _totalIngested++;
+                _totalDurationMs += record.DurationMs;
 
-            if (record.IsIncident)
-            {
-                Interlocked.Increment(ref _errorCount);
-                _lastIncidentTime = record.Timestamp;
-            }
-            else
-            {
-                Interlocked.Increment(ref _successfulRequests);
-            }
+                if (string.Equals(record.Direction, "Outbound", StringComparison.OrdinalIgnoreCase))
+                {
+                    _outboundCount++;
+                }
+                else
+                {
+                    _inboundCount++;
+                }
 
-            ApplyRetentionLocked();
-            SaveToDiskLocked();
+                if (record.IsIncident)
+                {
+                    _errorCount++;
+                    _lastIncidentTime = record.Timestamp;
+                }
+                else
+                {
+                    _successfulRequests++;
+                }
+
+                ApplyRetentionLocked();
+            }
         }
 
-        if (notify && record.IsIncident)
+        // Arka planda diske spool et (tek döngü, birleştirilmiş yazım)
+        ScheduleSave();
+
+        // Slack / Discord Webhook alarm bildirimi
+        if (record.IsIncident)
         {
-            _notifier?.NotifyIncident(record);
+            _notifier.NotifyIncident(record);
         }
     }
 
     private void ApplyRetentionLocked()
     {
-        var cutoff = DateTime.UtcNow.AddHours(-_retentionHours);
+        var cutoff = DateTime.UtcNow.AddHours(-_settings.RetentionHours);
         var expired = _events.RemoveAll(e => e.Timestamp < cutoff);
-        if (expired > 0)
-        {
-            Interlocked.Add(ref _purgedCount, expired);
-        }
+        _purgedCount += expired;
 
-        while (_events.Count > _maxEvents)
+        while (_events.Count > _settings.MaxEvents)
         {
-            // Evict oldest non-incident first so incidents survive longer under capacity pressure
+            // Kapasite baskısında önce en eski başarılı kayıt gider; olaylar daha uzun yaşar.
             var idx = _events.FindIndex(e => !e.IsIncident);
-            if (idx < 0) idx = 0;
-            _events.RemoveAt(idx);
-            Interlocked.Increment(ref _purgedCount);
+            _events.RemoveAt(idx < 0 ? 0 : idx);
+            _purgedCount++;
         }
     }
 
@@ -218,6 +281,7 @@ public class IncidentFlightRecorder
         bool? incidentsOnly = null)
     {
         List<IncidentRecord> snapshot;
+
         lock (_diskLock)
         {
             snapshot = _events.ToList();
@@ -227,7 +291,7 @@ public class IncidentFlightRecorder
 
         if (incidentsOnly == true)
         {
-            query = query.Where(i => i.IsIncident || i.HttpStatus >= 400 || string.Equals(i.Level, "Error", StringComparison.OrdinalIgnoreCase) || string.Equals(i.Level, "Fatal", StringComparison.OrdinalIgnoreCase));
+            query = query.Where(i => i.IsIncident);
         }
 
         if (!string.IsNullOrWhiteSpace(level))
@@ -261,12 +325,16 @@ public class IncidentFlightRecorder
                 (i.ErrorMessage != null && i.ErrorMessage.Contains(search, StringComparison.OrdinalIgnoreCase)));
         }
 
-        return query.OrderByDescending(i => i.Timestamp).Take(Math.Clamp(limit, 1, 1000)).ToList();
+        return query.OrderByDescending(i => i.Timestamp).Take(Math.Clamp(limit, 1, MaxQueryLimit)).ToList();
     }
 
     public IncidentRecord? GetIncident(string idOrTrackingId)
     {
-        if (string.IsNullOrWhiteSpace(idOrTrackingId)) return null;
+        if (string.IsNullOrWhiteSpace(idOrTrackingId))
+        {
+            return null;
+        }
+
         lock (_diskLock)
         {
             return _events.FirstOrDefault(i =>
@@ -280,123 +348,161 @@ public class IncidentFlightRecorder
     {
         lock (_diskLock)
         {
-            var total = Interlocked.Read(ref _totalIngested);
-            var avgDuration = total > 0 ? (_totalDurationMs / total) : 0;
-            var activeIncidents = _events.Count(e => e.IsIncident || e.HttpStatus >= 400);
+            var avgDuration = _totalIngested > 0 ? (_totalDurationMs / _totalIngested) : 0;
 
             return new FlightRecorderStats
             {
-                TotalIngested = total,
-                SuccessfulRequests = Interlocked.Read(ref _successfulRequests),
-                ErrorCount = Interlocked.Read(ref _errorCount),
-                ActiveIncidents = activeIncidents,
+                TotalIngested = _totalIngested,
+                SuccessfulRequests = _successfulRequests,
+                ErrorCount = _errorCount,
+                ActiveIncidents = _events.Count(e => e.IsIncident),
                 StoredEvents = _events.Count,
-                InboundCount = Interlocked.Read(ref _inboundCount),
-                OutboundCount = Interlocked.Read(ref _outboundCount),
-                PurgedCount = Interlocked.Read(ref _purgedCount),
+                InboundCount = _inboundCount,
+                OutboundCount = _outboundCount,
+                PurgedCount = _purgedCount,
                 DiskWriteFailures = Interlocked.Read(ref _diskWriteFailures),
-                RetentionHours = _retentionHours,
-                MaxEvents = _maxEvents,
+                RetentionHours = _settings.RetentionHours,
+                MaxEvents = _settings.MaxEvents,
                 AvgDurationMs = Math.Round(avgDuration, 2),
                 UptimeSeconds = (long)(DateTime.UtcNow - _startTime).TotalSeconds,
                 LastIncidentTime = _lastIncidentTime,
-                Mode = "Lite (Full Traffic & Incident Flight Recorder - Spool Active)"
+                Mode = "Lite (Full Traffic & Incident Flight Recorder - Spool Active)",
             };
         }
     }
 
     public PurgeResponse Purge(PurgeRequest request)
     {
+        PurgeResponse response;
+
         lock (_diskLock)
         {
             var cutoff = DateTime.UtcNow.AddHours(-Math.Max(1, request.KeepLastHours));
-            var initialCount = _events.Count;
             var removed = _events.RemoveAll(i => i.Timestamp < cutoff || !i.IsIncident);
-            Interlocked.Add(ref _purgedCount, removed);
+            _purgedCount += removed;
 
             if (request.ResetStats)
             {
-                Interlocked.Exchange(ref _successfulRequests, _events.Count(e => !e.IsIncident));
-                Interlocked.Exchange(ref _errorCount, _events.Count(e => e.IsIncident));
+                _successfulRequests = 0;
+                _errorCount = _events.Count;
             }
 
-            SaveToDiskLocked();
-
-            return new PurgeResponse
+            response = new PurgeResponse
             {
                 PurgedIncidents = removed,
                 RemainingIncidents = _events.Count,
-                Message = $"Purge complete. Removed {removed} records; retained {_events.Count} within SLA window."
+                Message = $"Purge complete. Removed {removed} records; retained {_events.Count} within SLA window.",
             };
         }
+
+        SaveToDisk();
+
+        return response;
     }
 
-    private void SaveToDiskLocked()
+    private void ScheduleSave()
     {
         try
         {
-            var json = JsonSerializer.Serialize(_events, new JsonSerializerOptions { WriteIndented = true });
-            var tempFile = _storageFile + ".tmp";
-            File.WriteAllText(tempFile, json);
-            File.Move(tempFile, _storageFile, overwrite: true);
+            _saveSignal.Release();
         }
-        catch
+        catch (SemaphoreFullException)
         {
+            // Zaten bekleyen bir yazım var; o yazım bu olayı da kapsayacak.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Kapanış sonrası gelen olay; son boşaltma çoktan yapıldı.
+        }
+    }
+
+    private async Task SaveLoopAsync(CancellationToken stopping)
+    {
+        while (!stopping.IsCancellationRequested)
+        {
+            await _saveSignal.WaitAsync(stopping);
+            SaveToDisk();
+        }
+    }
+
+    private void SaveToDisk()
+    {
+        try
+        {
+            lock (_diskLock)
+            {
+                _storage.WriteAtomic(StorageFileName, JsonSerializer.Serialize(_events, StorageJson));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Sunucuyu düşürmüyor ama artık sessiz de değil.
             Interlocked.Increment(ref _diskWriteFailures);
+            _logger.LogError(error, "Incident spool could not be written to {File}.", StorageFileName);
         }
     }
 
     private void LoadFromDisk()
     {
+        string? json;
+
         try
         {
-            if (File.Exists(_storageFile))
+            json = _storage.ReadText(StorageFileName);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"Incident spool '{StorageFileName}' cannot be read.", error);
+        }
+
+        if (json is null)
+        {
+            _logger.LogInformation("No incident spool found in the data directory; starting empty.");
+            return;
+        }
+
+        List<IncidentRecord>? items;
+
+        try
+        {
+            items = JsonSerializer.Deserialize<List<IncidentRecord>>(json);
+        }
+        catch (JsonException)
+        {
+            // Bozuk dosyanın üstüne yazmak veri kaybı; kenara alınıyor.
+            var quarantined = _storage.Quarantine(StorageFileName);
+            _logger.LogError("Incident spool could not be parsed; moved aside as {File}. Starting empty.", quarantined);
+            return;
+        }
+
+        if (items is null)
+        {
+            return;
+        }
+
+        lock (_diskLock)
+        {
+            foreach (var item in items)
             {
-                var json = File.ReadAllText(_storageFile);
-                var items = JsonSerializer.Deserialize<List<IncidentRecord>>(json);
-                if (items != null)
+                _events.Add(item with
                 {
-                    lock (_diskLock)
-                    {
-                        foreach (var item in items)
-                        {
-                            var normalized = item with
-                            {
-                                IsIncident = item.IsIncident || item.HttpStatus >= 400 || item.IsBusinessFailure || string.Equals(item.Level, "Error", StringComparison.OrdinalIgnoreCase) || string.Equals(item.Level, "Fatal", StringComparison.OrdinalIgnoreCase)
-                            };
-                            _events.Add(normalized);
-                        }
-                        _totalIngested = _events.Count;
-                        _errorCount = _events.Count(x => x.IsIncident);
-                        _successfulRequests = _events.Count - _errorCount;
-                        _inboundCount = _events.Count(x => !string.Equals(x.Direction, "Outbound", StringComparison.OrdinalIgnoreCase));
-                        _outboundCount = _events.Count(x => string.Equals(x.Direction, "Outbound", StringComparison.OrdinalIgnoreCase));
-                        _totalDurationMs = _events.Sum(x => x.DurationMs);
-                        _lastIncidentTime = _events.Where(x => x.IsIncident).OrderByDescending(x => x.Timestamp).FirstOrDefault()?.Timestamp;
-                    }
-                }
+                    IsIncident = item.IsIncident
+                                 || item.HttpStatus >= 400
+                                 || item.IsBusinessFailure
+                                 || string.Equals(item.Level, "Error", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(item.Level, "Fatal", StringComparison.OrdinalIgnoreCase),
+                });
             }
-        }
-        catch
-        {
-            // Ignore load corruption gracefully
-        }
-    }
 
-    private static string? RedactHeaders(string? headers)
-    {
-        if (string.IsNullOrWhiteSpace(headers)) return headers;
-        return SecretHeaderRegex.Replace(headers, "$1: ***");
-    }
-
-    private static string? RedactPayload(string? payload)
-    {
-        if (string.IsNullOrEmpty(payload)) return payload;
-        var sanitized = SecretJsonRegex.Replace(payload, "\"$1\":\"***\"");
-        if (sanitized.Length > 32768)
-        {
-            sanitized = sanitized[..32768] + "\n... [KIRPILDI: 32KB Limit]";
+            _totalIngested = _events.Count;
+            _errorCount = _events.Count(x => x.IsIncident);
+            _successfulRequests = _events.Count - _errorCount;
+            _inboundCount = _events.Count(x => !string.Equals(x.Direction, "Outbound", StringComparison.OrdinalIgnoreCase));
+            _outboundCount = _events.Count - _inboundCount;
+            _totalDurationMs = _events.Sum(x => x.DurationMs);
+            _lastIncidentTime = _events.Where(x => x.IsIncident).OrderByDescending(x => x.Timestamp).FirstOrDefault()?.Timestamp;
         }
-        return sanitized;
+
+        _logger.LogInformation("Loaded {Count} incidents from the incident spool.", items.Count);
     }
 }
