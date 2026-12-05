@@ -12,7 +12,7 @@ relationships:
     type: contains
   - target: "[[references/f2-kapanis]]"
     type: extends
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: derived_from
 sources:
   - docs/epic/f3-teknik-plan/index.md

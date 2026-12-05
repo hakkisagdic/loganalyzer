@@ -1,5 +1,5 @@
 ---
-title: loganalyzer-loganalyzer
+title: loganalyzer
 category: project
 tags: [log-analiz, mimari, proje, loganalyzer]
 aliases: [loganalyzer, loganalyzer]
@@ -23,7 +23,7 @@ created: 2026-08-24T16:15:22Z
 updated: 2026-10-19T00:00:00Z
 ---
 
-# loganalyzer-loganalyzer
+# loganalyzer
 
 Plugin tabanlı, çok formatlı ve çok dilli log analiz platformu. Ağ/altyapı
 cihazı logları birincil alan; agentic katmanla proaktif araştırma ve kök neden

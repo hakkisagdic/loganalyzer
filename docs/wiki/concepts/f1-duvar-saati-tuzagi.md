@@ -18,7 +18,7 @@ sources:
   - docs/epic/tickets/parser-motoru/index.md
   - docs/epic/tickets/sidecar/index.md
   - CLAUDE.md
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/t08-motor-geri-beslemesi/index.md=9e3eaa81dd49 docs/epic/tickets/parser-motoru/index.md=36c607b23edd docs/epic/tickets/sidecar/index.md=b9ae8ba0558e"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/t08-motor-geri-beslemesi/index.md=9e3eaa81dd49 docs/epic/tickets/parser-motoru/index.md=36c607b23edd docs/epic/tickets/sidecar/index.md=b9ae8ba0558e"
 summary: F1'de aynı hata sınıfı beş yerde çıktı ve hepsinde belirti "test kararsız"dı. Zaman aşımı pattern'in karmaşıklığını değil işlemin beklediği süreyi ölçüyor; sonuç yüklü makinede sessizce yanlış veri.
 provenance:
   extracted: 0.9

@@ -10,7 +10,7 @@ relationships:
     type: related_to
   - target: "[[skills/f1-deklaratif-parser-motoru]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: part_of
 sources:
   - docs/epic/mimari-kararlar/index.md
@@ -22,7 +22,7 @@ sources:
   - docs/epic/tickets/replay/index.md
   - docs/epic/tickets/iskelet-ve-ci/index.md
   - docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md
-source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/ingest-boru-hatti/index.md=d4d6f62f7e3c docs/epic/tickets/iskelet-ve-ci/index.md=019574607cf0 docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe docs/epic/tickets/replay/index.md=2e4308ae5d19"
+source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/ingest-boru-hatti/index.md=d4d6f62f7e3c docs/epic/tickets/iskelet-ve-ci/index.md=019574607cf0 docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe docs/epic/tickets/replay/index.md=2e4308ae5d19"
 summary: Cihazdan replay'e uzanan bayt zincirinin her halkası ayrı bir kararla tutuluyor; bir halka koparsa zincirin tamamı değersiz oluyor ve kopuş hiçbir belirti üretmiyor.
 provenance:
   extracted: 0.88

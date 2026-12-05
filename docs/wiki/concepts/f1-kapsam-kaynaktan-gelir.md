@@ -10,7 +10,7 @@ relationships:
     type: constrains
   - target: "[[concepts/f1-ham-sadakat-zinciri]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: part_of
 sources:
   - docs/epic/mimari-kararlar/index.md
@@ -23,7 +23,7 @@ sources:
   - docs/epic/tickets/api-uclari/index.md
   - docs/epic/tickets/normalizasyon/index.md
   - CLAUDE.md
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/dispatcher-ve-envanter/index.md=ca2adad15a7e docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/kimlik/index.md=627a20f63d59 docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/dispatcher-ve-envanter/index.md=ca2adad15a7e docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/kimlik/index.md=627a20f63d59 docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe"
 summary: K17'nin iki cümlesi — kapsam olayın değil kaynağın özelliğidir ve tek bir kapıda uygulanır — F1'in yedi ticket'ına yayılıyor; şemadan nesne anahtarına, claim sözleşmesinden 404 kararına kadar.
 provenance:
   extracted: 0.85

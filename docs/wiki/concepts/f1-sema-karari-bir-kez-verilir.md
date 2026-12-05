@@ -18,7 +18,7 @@ sources:
   - docs/epic/tickets/normalizasyon/index.md
   - docs/epic/tickets/api-uclari/index.md
   - docs/epic/t08-motor-geri-beslemesi/index.md
-source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/t08-motor-geri-beslemesi/index.md=9e3eaa81dd49 docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe"
+source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/t08-motor-geri-beslemesi/index.md=9e3eaa81dd49 docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/normalizasyon/index.md=2ffc86291dbe"
 summary: ClickHouse sıralama anahtarı, tam metin indeksi ve OCSF/OTel türetmesi geri alınması pahalı kararlar; üçü de ölçümle bağlandı ve ölçümler F2'nin arayüzünü doğrudan kısıtlıyor.
 provenance:
   extracted: 0.9

@@ -1,4 +1,4 @@
-# Graph Report - bizigo-loganalyzer  (2026-10-12)
+# Graph Report - loganalyzer  (2026-10-12)
 
 ## Corpus Check
 - 1511 files · ~1,508,493 words
@@ -381,7 +381,7 @@
 - Paralel ajan koordinasyonu
 - .CreateConnection
 - topology-wire-check.ts
-- loganalyzer-loganalyzer
+- loganalyzer
 - scope-isolation.test.ts
 - Cisco ASA
 - Fortinet FortiGate
@@ -520,7 +520,7 @@
 - Kapsam tek kapıdan geçer
 - Ölçülen kısıt ekranı tasarlar
 - Hot Cache
-- Tag Taxonomy — loganalyzer-loganalyzer vault'u
+- Tag Taxonomy — loganalyzer vault'u
 - Graphify — depo bilgi grafiği
 - package.json
 - playwright.config.ts
@@ -2361,9 +2361,9 @@ Nodes (17): LifecycleVersion, ClickHouseConnection, Action, CancellationToken, D
 Cohesion: 0.08
 Nodes (20): data, NumberDto, point, RecordDto, DeleteEdgeVersion, DeleteNodeVersion, EdgeDelete, EdgeInputVersion (+12 more)
 
-### Community 367 - "loganalyzer-loganalyzer"
+### Community 367 - "loganalyzer"
 Cohesion: 0.29
-Nodes (7): Araçlar, Açık sorular, Durum, Kaynaklar, loganalyzer-loganalyzer, Nasıl çalışılıyor, Ortam notları
+Nodes (7): Araçlar, Açık sorular, Durum, Kaynaklar, loganalyzer, Nasıl çalışılıyor, Ortam notları
 
 ### Community 368 - "scope-isolation.test.ts"
 Cohesion: 0.40
@@ -2853,9 +2853,9 @@ Nodes (7): Açık kalan, Kalıp, Kaynaklar, Ölçülen kısıt ekranı tasarlar,
 Cohesion: 0.29
 Nodes (7): Açık uçlar, En bağlantılı düğümler, Flagged Contradictions, Hot Cache, Kümeler, Ne var, Okuma yolu
 
-### Community 509 - "Tag Taxonomy — loganalyzer-loganalyzer vault'u"
+### Community 509 - "Tag Taxonomy — loganalyzer vault'u"
 Cohesion: 0.29
-Nodes (7): Alias eşlemeleri, Domain (konu alanı), Kurallar, Project, Tag Taxonomy — loganalyzer-loganalyzer vault'u, Type (sayfanın türü), Yeni etiket eklerken
+Nodes (7): Alias eşlemeleri, Domain (konu alanı), Kurallar, Project, Tag Taxonomy — loganalyzer vault'u, Type (sayfanın türü), Yeni etiket eklerken
 
 ### Community 510 - "Graphify — depo bilgi grafiği"
 Cohesion: 0.29

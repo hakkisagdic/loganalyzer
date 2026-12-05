@@ -8,7 +8,7 @@ relationships:
     type: related_to
   - target: "[[concepts/elle-tutulan-liste-bekciyi-korlestirir]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: derived_from
 sources: [docs/epic/f2-kapanis/index.md, docs/epic/t27-kapanis-taramasi/index.md, README.md]
 source_digest: "sha256-12/v1 README.md=8eeb0b31e9d4 docs/epic/f2-kapanis/index.md=373340ca64ab docs/epic/t27-kapanis-taramasi/index.md=fc23cd892d11"

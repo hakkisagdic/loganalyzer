@@ -159642,7 +159642,7 @@
       "community_name": "mimari-kararlar/index.md",
       "file_type": "document",
       "frontmatter": {
-        "title": "Mimari Kararlar \u2014 loganalyzer-loganalyzer",
+        "title": "Mimari Kararlar \u2014 loganalyzer",
         "kind": "spec"
       },
       "node_kind": "page",
@@ -196995,13 +196995,13 @@
     },
     {
       "id": "docs_wiki_projects_loganalyzer_loganalyzer_loganalyzer_loganalyzer",
-      "label": "loganalyzer-loganalyzer.md",
+      "label": "loganalyzer.md",
       "_origin": "ast",
       "community": 332,
       "community_name": "wiki/index.md",
       "file_type": "document",
       "frontmatter": {
-        "title": "loganalyzer-loganalyzer",
+        "title": "loganalyzer",
         "category": "project",
         "tags": "[log-analiz, mimari, proje, loganalyzer]",
         "aliases": "[loganalyzer, loganalyzer]",
@@ -197016,8 +197016,8 @@
         "updated": "2026-08-24T16:15:22Z"
       },
       "node_kind": "page",
-      "norm_label": "loganalyzer-loganalyzer.md",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "norm_label": "loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L1"
     },
     {
@@ -200703,11 +200703,11 @@
       "label": "Ara\u00e7lar",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "araclar",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L55"
     },
     {
@@ -200715,11 +200715,11 @@
       "label": "A\u00e7\u0131k sorular",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "ac\u0131k sorular",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L83"
     },
     {
@@ -200727,11 +200727,11 @@
       "label": "Durum",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "durum",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L32"
     },
     {
@@ -200739,23 +200739,23 @@
       "label": "Kaynaklar",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "kaynaklar",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L88"
     },
     {
       "id": "docs_wiki_projects_loganalyzer_loganalyzer_loganalyzer_loganalyzer_loganalyzer_loganalyzer",
-      "label": "loganalyzer-loganalyzer",
+      "label": "loganalyzer",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "loganalyzer-loganalyzer",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "norm_label": "loganalyzer",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L26"
     },
     {
@@ -200763,11 +200763,11 @@
       "label": "Nas\u0131l \u00e7al\u0131\u015f\u0131l\u0131yor",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "nas\u0131l cal\u0131s\u0131l\u0131yor",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L45"
     },
     {
@@ -200775,11 +200775,11 @@
       "label": "Ortam notlar\u0131",
       "_origin": "ast",
       "community": 367,
-      "community_name": "loganalyzer-loganalyzer",
+      "community_name": "loganalyzer",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "ortam notlar\u0131",
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L63"
     },
     {
@@ -218751,7 +218751,7 @@
       "label": "Alias e\u015flemeleri",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "alias eslemeleri",
@@ -218763,7 +218763,7 @@
       "label": "Domain (konu alan\u0131)",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "domain (konu alan\u0131)",
@@ -218775,7 +218775,7 @@
       "label": "Kurallar",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "kurallar",
@@ -218787,7 +218787,7 @@
       "label": "Project",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "project",
@@ -218796,13 +218796,13 @@
     },
     {
       "id": "docs_wiki_meta_taxonomy_tag_taxonomy_loganalyzer_loganalyzer_vault_u",
-      "label": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "label": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "tag taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "norm_label": "tag taxonomy \u2014 loganalyzer vault'u",
       "source_file": "docs/wiki/_meta/taxonomy.md",
       "source_location": "L5"
     },
@@ -218811,7 +218811,7 @@
       "label": "Type (sayfan\u0131n t\u00fcr\u00fc)",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "type (sayfan\u0131n turu)",
@@ -218823,7 +218823,7 @@
       "label": "Yeni etiket eklerken",
       "_origin": "ast",
       "community": 509,
-      "community_name": "Tag Taxonomy \u2014 loganalyzer-loganalyzer vault'u",
+      "community_name": "Tag Taxonomy \u2014 loganalyzer vault'u",
       "file_type": "document",
       "node_kind": "heading",
       "norm_label": "yeni etiket eklerken",
@@ -662284,7 +662284,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L26",
       "weight": 1.0
     },
@@ -662295,7 +662295,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L32",
       "weight": 1.0
     },
@@ -662306,7 +662306,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L45",
       "weight": 1.0
     },
@@ -662317,7 +662317,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L55",
       "weight": 1.0
     },
@@ -662328,7 +662328,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L63",
       "weight": 1.0
     },
@@ -662339,7 +662339,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L83",
       "weight": 1.0
     },
@@ -662350,7 +662350,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L88",
       "weight": 1.0
     },
@@ -789267,7 +789267,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L52",
       "weight": 1.0
     },
@@ -789278,7 +789278,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L53",
       "weight": 1.0
     },
@@ -789289,7 +789289,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L57",
       "weight": 1.0
     },
@@ -789300,7 +789300,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L61",
       "weight": 1.0
     },
@@ -789311,7 +789311,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L7",
       "weight": 1.0
     },
@@ -789322,7 +789322,7 @@
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "docs/wiki/projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer.md",
+      "source_file": "docs/wiki/projects/loganalyzer/loganalyzer.md",
       "source_location": "L9",
       "weight": 1.0
     },
