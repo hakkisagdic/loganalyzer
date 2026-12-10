@@ -34,7 +34,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
 
     private async Task SeedSourcesAsync(int count, string groupPrefix = "grp")
     {
-        await using var db = await _factory.CreateDbContextAsync(Ct);
+        await using var db = _factory.CreateDbContext();
         for (var i = 0; i < count; i++)
         {
             var id = string.Create(CultureInfo.InvariantCulture, $"src-{i:D2}");
@@ -194,7 +194,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
     [Fact]
     public async Task Butce_esitliginde_grup_anahtari_sirasi_belirlenimci_kazaniyor()
     {
-        await using (var db = await _factory.CreateDbContextAsync(Ct))
+        await using (var db = _factory.CreateDbContext())
         {
             db.Sources.AddRange(
                 new SourceEntity { SourceId = "src-a", PeerAddress = "src-a", OwnerGroup = "alpha", SourceClass = "firewall" },
@@ -254,7 +254,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
         Assert.Equal(5, uploaded.ObjectsWritten);
 
         RawManifestEntity target;
-        await using (var db = await _factory.CreateDbContextAsync(Ct))
+        await using (var db = _factory.CreateDbContext())
         {
             target = (await db.RawManifest
                 .Where(m => m.WalSegment == "seg-recover")
@@ -266,7 +266,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
         Assert.NotNull(original);
 
         _store.Inner.Lose(target.ObjectKey);
-        await using (var db = await _factory.CreateDbContextAsync(Ct))
+        await using (var db = _factory.CreateDbContext())
         {
             var row = await db.RawManifest.SingleAsync(m => m.ObjectKey == target.ObjectKey, Ct);
             row.State = RawObjectState.Missing;
@@ -301,7 +301,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
         Assert.Equal(3, _store.PutCalls);
         Assert.Equal(2, _store.Inner.Written.Count);
 
-        await using (var db = await _factory.CreateDbContextAsync(Ct))
+        await using (var db = _factory.CreateDbContext())
         {
             // İlk iki nesnenin manifest satırı hemen yazılmış olmalı (öksüz yok).
             Assert.Equal(2, await db.RawManifest.CountAsync(m => m.WalSegment == "seg-partial", Ct));
@@ -313,7 +313,7 @@ public sealed class RawArchiveUploaderTests : IDisposable
         Assert.Equal(3, resumed.ObjectsWritten);
         Assert.Equal(6, _store.PutCalls);
 
-        await using (var db = await _factory.CreateDbContextAsync(Ct))
+        await using (var db = _factory.CreateDbContext())
         {
             Assert.Equal(5, await db.RawManifest.CountAsync(m => m.WalSegment == "seg-partial", Ct));
         }
