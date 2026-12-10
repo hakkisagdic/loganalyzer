@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using LogAnalyzer.Contracts;
 using LogAnalyzer.ControlPlane;
 using Microsoft.EntityFrameworkCore;
@@ -27,9 +28,10 @@ public sealed record RecoveryReport(int Attempted, int Recovered, int Unrecovera
 /// </para>
 ///
 /// <para>
-/// Kesinti dayanıklılığı: manifest yazılmadan çökülürse nesne öksüz kalır ve
-/// segment yeniden yüklenir. Mükerrer nesne yer kaplar ama veri kaybettirmez —
-/// bilinçli tercih, tersi (manifest'i önce yazmak) kayıp nesneyi var gösterirdi.
+/// Kesinti dayanıklılığı: her nesne yazılıp geri okunarak doğrulandıktan hemen
+/// sonra manifest satırı veritabanına kaydedilir. Tur yarıda kesilirse daha
+/// önce kaydedilmiş nesneler sonraki turda sha256 özetinden tanınarak atlanır;
+/// segmentin tamamı yazılmadan segment tamamlanmış sayılmaz ve silinmez.
 /// </para>
 /// </summary>
 public sealed class RawArchiveUploader(
@@ -44,12 +46,15 @@ public sealed class RawArchiveUploader(
 {
     private readonly RawStoreOptions _options = options.Value;
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
+    private readonly ConcurrentDictionary<string, byte> _completedSegments = new(StringComparer.Ordinal);
 
     public async Task<UploadReport> RunOnceAsync(CancellationToken cancellationToken = default)
     {
         await sources.RefreshAsync(cancellationToken);
 
         var pending = segments.ListPending();
+        PruneCompletedCache(pending);
+
         var processed = 0;
         var written = 0;
 
@@ -63,28 +68,66 @@ public sealed class RawArchiveUploader(
         return new UploadReport(processed, written, deleted);
     }
 
+    private void PruneCompletedCache(IReadOnlyList<PendingSegment> pending)
+    {
+        if (_completedSegments.IsEmpty)
+        {
+            return;
+        }
+
+        var active = new HashSet<string>(pending.Count, StringComparer.Ordinal);
+        foreach (var segment in pending)
+        {
+            active.Add(segment.Id);
+        }
+
+        foreach (var key in _completedSegments.Keys)
+        {
+            if (!active.Contains(key))
+            {
+                _completedSegments.TryRemove(key, out _);
+            }
+        }
+    }
+
     private async Task<int> UploadSegmentAsync(PendingSegment segment, CancellationToken cancellationToken)
     {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-
-        var alreadyUploaded = await db.RawManifest
-            .AsNoTracking()
-            .AnyAsync(m => m.WalSegment == segment.Id, cancellationToken);
-
-        if (alreadyUploaded)
+        if (_completedSegments.ContainsKey(segment.Id))
         {
             return 0;
+        }
+
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        var existingSha256s = await db.RawManifest
+            .AsNoTracking()
+            .Where(m => m.WalSegment == segment.Id)
+            .Select(m => m.Sha256)
+            .ToListAsync(cancellationToken);
+
+        var recordedCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var sha256 in existingSha256s)
+        {
+            recordedCounts[sha256] = recordedCounts.TryGetValue(sha256, out var count)
+                ? count + 1
+                : 1;
         }
 
         var written = 0;
 
         foreach (var (groupKey, built) in BuildObjects(segment.Id))
         {
+            if (recordedCounts.TryGetValue(built.Sha256, out var remaining) && remaining > 0)
+            {
+                recordedCounts[built.Sha256] = remaining - 1;
+                continue;
+            }
+
             await StoreAsync(groupKey, built, segment.Id, db, cancellationToken);
             written++;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        _completedSegments.TryAdd(segment.Id, 0);
         return written;
     }
 
@@ -102,12 +145,30 @@ public sealed class RawArchiveUploader(
     /// <para>
     /// <b>Belirlenimci olmak zorunda:</b> aynı segment aynı satırları aynı
     /// sırayla aynı gruplara koyup aynı yerlerde bölmeli. Kurtarmanın nesneyi
-    /// sha256'sından tanıması buna dayanıyor.
+    /// sha256'sından tanıması buna dayanıyor. Açık tüm kurucuların toplam
+    /// sıkıştırılmamış bayt miktarı <see cref="RawStoreOptions.SegmentBuildBudgetBytes"/>
+    /// ile sınırlanır: yeni satır eklendiğinde bütçe aşılacaksa, satır eklenmeden
+    /// önce en büyük <see cref="RawObjectBuilder.UncompressedBytes"/> değerine
+    /// sahip kurucu (eşitlikte grup anahtarı artan ordinal sırada:
+    /// <c>OwnerGroup</c>, <c>Hour</c>, <c>SourceClass</c>) kapatılıp üretilir.
+    /// Satır eklendikten sonra <see cref="RawStoreOptions.TargetObjectBytes"/>
+    /// veya bütçe aşılırsa (tek satırın bütçeden büyük olması durumu dahil) ilgili
+    /// kurucu hemen kapatılıp üretilir; segment sonunda kalan kurucular grup
+    /// anahtarı sırasıyla kapatılır.
     /// </para>
     /// </summary>
-    private IEnumerable<(RawObjectKey GroupKey, BuiltRawObject Built)> BuildObjects(string segmentId)
+    internal IEnumerable<(RawObjectKey GroupKey, BuiltRawObject Built)> BuildObjects(
+        string segmentId,
+        Action<long>? onOpenBytesChanged = null)
     {
+        var budget = _options.SegmentBuildBudgetBytes;
+        if (budget <= 0)
+        {
+            throw new InvalidOperationException($"{nameof(RawStoreOptions.SegmentBuildBudgetBytes)} pozitif olmalıdır.");
+        }
+
         var builders = new Dictionary<RawObjectKey, RawObjectBuilder>();
+        long openUncompressedBytes = 0;
 
         foreach (var line in segments.ReadLines(segmentId))
         {
@@ -125,15 +186,32 @@ public sealed class RawArchiveUploader(
 
             var resolved = sources.Resolve(record.SourceKey);
             var timestamp = record.ObservedAt ?? record.ReceivedAt;
-            var key = new RawObjectKey(
+            var groupKey = new RawObjectKey(
                 resolved.OwnerGroup,
                 new DateTimeOffset(timestamp.UtcDateTime.Date.AddHours(timestamp.UtcDateTime.Hour), TimeSpan.Zero),
                 resolved.SourceClass,
-                Guid.CreateVersion7(timestamp).ToString("N"));
+                string.Empty);
 
-            // Aynı gruba giden kayıtlar tek nesnede toplansın diye anahtarın
-            // kimlik bileşeni dışındaki kısmı gruplama anahtarı.
-            var groupKey = key with { Id = string.Empty };
+            // Çözülen kimlikler satıra geri yazılıyor: arşivdeki satır kendi
+            // başına anlamlı olmalı, manifest'e bakmadan hangi gruba ait olduğu
+            // okunabilmeli.
+            var enriched = record with { OwnerGroup = resolved.OwnerGroup, SourceId = resolved.SourceId };
+            var encodedLine = RawRecordCodec.ToLine(enriched);
+            var lineBytes = encodedLine.Length + 1L;
+
+            while (openUncompressedBytes > 0 && openUncompressedBytes + lineBytes > budget)
+            {
+                var victimKey = SelectEvictionVictim(builders);
+                var victim = builders[victimKey];
+                builders.Remove(victimKey);
+                openUncompressedBytes -= victim.UncompressedBytes;
+                onOpenBytesChanged?.Invoke(openUncompressedBytes);
+
+                if (!victim.IsEmpty)
+                {
+                    yield return (victimKey, victim.Build(_options.CompressionLevel));
+                }
+            }
 
             if (!builders.TryGetValue(groupKey, out var builder))
             {
@@ -141,21 +219,34 @@ public sealed class RawArchiveUploader(
                 builders[groupKey] = builder;
             }
 
-            // Çözülen kimlikler satıra geri yazılıyor: arşivdeki satır kendi
-            // başına anlamlı olmalı, manifest'e bakmadan hangi gruba ait olduğu
-            // okunabilmeli.
-            var enriched = record with { OwnerGroup = resolved.OwnerGroup, SourceId = resolved.SourceId };
-            builder.Add(record.EventId, timestamp, RawRecordCodec.ToLine(enriched));
+            builder.Add(record.EventId, timestamp, encodedLine);
+            openUncompressedBytes += lineBytes;
+            onOpenBytesChanged?.Invoke(openUncompressedBytes);
 
-            if (builder.UncompressedBytes >= _options.TargetObjectBytes)
+            if (builder.UncompressedBytes >= _options.TargetObjectBytes || openUncompressedBytes > budget)
             {
+                builders.Remove(groupKey);
+                openUncompressedBytes -= builder.UncompressedBytes;
+                onOpenBytesChanged?.Invoke(openUncompressedBytes);
                 yield return (groupKey, builder.Build(_options.CompressionLevel));
-                builders[groupKey] = new RawObjectBuilder();
             }
         }
 
-        foreach (var (groupKey, builder) in builders)
+        if (builders.Count == 0)
         {
+            yield break;
+        }
+
+        var remainingKeys = builders.Keys.ToList();
+        remainingKeys.Sort(CompareGroupKeys);
+
+        foreach (var groupKey in remainingKeys)
+        {
+            var builder = builders[groupKey];
+            builders.Remove(groupKey);
+            openUncompressedBytes -= builder.UncompressedBytes;
+            onOpenBytesChanged?.Invoke(openUncompressedBytes);
+
             if (builder.IsEmpty)
             {
                 continue;
@@ -163,6 +254,41 @@ public sealed class RawArchiveUploader(
 
             yield return (groupKey, builder.Build(_options.CompressionLevel));
         }
+    }
+
+    private static RawObjectKey SelectEvictionVictim(Dictionary<RawObjectKey, RawObjectBuilder> builders)
+    {
+        RawObjectKey? bestKey = null;
+        long bestBytes = -1;
+
+        foreach (var (key, builder) in builders)
+        {
+            var bytes = builder.UncompressedBytes;
+            if (bytes > bestBytes || (bytes == bestBytes && bestKey is not null && CompareGroupKeys(key, bestKey) < 0))
+            {
+                bestKey = key;
+                bestBytes = bytes;
+            }
+        }
+
+        return bestKey ?? throw new InvalidOperationException("Tahliye edilecek açık kurucu yok.");
+    }
+
+    private static int CompareGroupKeys(RawObjectKey left, RawObjectKey right)
+    {
+        var groupCmp = string.CompareOrdinal(left.OwnerGroup, right.OwnerGroup);
+        if (groupCmp != 0)
+        {
+            return groupCmp;
+        }
+
+        var hourCmp = left.Hour.CompareTo(right.Hour);
+        if (hourCmp != 0)
+        {
+            return hourCmp;
+        }
+
+        return string.CompareOrdinal(left.SourceClass, right.SourceClass);
     }
 
     /// <summary>
@@ -210,6 +336,11 @@ public sealed class RawArchiveUploader(
             WalSegment = segmentId,
         });
 
+        // Nesne bazlı manifest kaydı: tur yarıda kesilirse tamamlanan nesneler
+        // sonraki turda yeniden yazılmaz (öksüz nesne ve mükerrer PutAsync önlenir).
+        await db.SaveChangesAsync(cancellationToken);
+        db.ChangeTracker.Clear();
+
         await refSink.RecordAsync(key, built.Refs, cancellationToken);
     }
 
@@ -254,20 +385,14 @@ public sealed class RawArchiveUploader(
         // satırları iki kez okumanın anlamı yok ve kurulum en pahalı adım.
         foreach (var group in broken.GroupBy(m => m.WalSegment, StringComparer.Ordinal))
         {
-            var candidates = TryBuild(group.Key);
+            var needed = new HashSet<string>(group.Select(static m => m.Sha256), StringComparer.Ordinal);
+            var candidates = TryBuild(group.Key, needed);
 
             foreach (var entry in group)
             {
                 entry.RecoveryAttempts++;
 
-                // `FirstOrDefault` değer demeti döndürdüğü için eşleşme yokken
-                // `null` değil VARSAYILAN demet geliyor; ayrımı `Built` üzerinden
-                // yapmak zorundayız. Yalnızca `match is null` yazmak, eşleşmeyen
-                // durumda boş bir demeti geçerli sanıp NullReference'a düşürüyordu.
-                var match = candidates?.FirstOrDefault(c =>
-                    string.Equals(c.Built.Sha256, entry.Sha256, StringComparison.Ordinal));
-
-                if (match?.Built is null)
+                if (candidates is null || !candidates.TryGetValue(entry.Sha256, out var match))
                 {
                     if (Exhausted(entry))
                     {
@@ -277,7 +402,7 @@ public sealed class RawArchiveUploader(
                     continue;
                 }
 
-                await store.PutAsync(entry.ObjectKey, match.Value.Built.Compressed, cancellationToken);
+                await store.PutAsync(entry.ObjectKey, match.Compressed, cancellationToken);
 
                 var readBack = await store.GetAsync(entry.ObjectKey, cancellationToken);
                 var verified = readBack is not null
@@ -339,9 +464,10 @@ public sealed class RawArchiveUploader(
     }
 
     /// <summary>
-    /// Segmenti yeniden kurmayı dener. Segment artık yoksa <see langword="null"/>.
+    /// Segmenti yeniden kurup yalnızca aranan sha256 özetlerine uyan adayları
+    /// tutar. Segment yoksa ya da hiç nesne üretmezse <see langword="null"/>.
     /// </summary>
-    private List<(RawObjectKey GroupKey, BuiltRawObject Built)>? TryBuild(string segmentId)
+    private Dictionary<string, BuiltRawObject>? TryBuild(string segmentId, HashSet<string> neededSha256s)
     {
         if (string.IsNullOrEmpty(segmentId))
         {
@@ -350,8 +476,19 @@ public sealed class RawArchiveUploader(
 
         try
         {
-            var built = BuildObjects(segmentId).ToList();
-            return built.Count > 0 ? built : null;
+            var matches = new Dictionary<string, BuiltRawObject>(StringComparer.Ordinal);
+            var anyBuilt = false;
+
+            foreach (var (_, built) in BuildObjects(segmentId))
+            {
+                anyBuilt = true;
+                if (neededSha256s.Contains(built.Sha256))
+                {
+                    matches.TryAdd(built.Sha256, built);
+                }
+            }
+
+            return anyBuilt ? matches : null;
         }
         catch (IOException ex)
         {
@@ -375,6 +512,13 @@ public sealed class RawArchiveUploader(
 
         foreach (var segment in pending)
         {
+            // Yarıda kalmış bir segment, ilk nesnelerinin saklama süresi dolmuş
+            // olsa bile tamamlanmadan silinmez.
+            if (!_completedSegments.ContainsKey(segment.Id))
+            {
+                continue;
+            }
+
             var rows = await db.RawManifest
                 .AsNoTracking()
                 .Where(m => m.WalSegment == segment.Id)
@@ -409,6 +553,7 @@ public sealed class RawArchiveUploader(
             }
 
             segments.Delete(segment.Id);
+            _completedSegments.TryRemove(segment.Id, out _);
             deleted++;
         }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using LogAnalyzer.Contracts;
@@ -129,5 +130,50 @@ public sealed class RawObjectBuilderTests
 
         var line = RawObjectBuilder.ExtractLine(built.Compressed, built.Refs[0].Offset, built.Refs[0].Length);
         Assert.Equal(body, RawRecordCodec.Read(line.Span).Body.ToArray());
+    }
+
+    [Fact]
+    public void Parcali_tampon_buyurken_katlama_israfi_yapmadan_veriyi_koruyor()
+    {
+        var small = new RawObjectBuilder();
+        var single = Record("tek-satir");
+        small.Add(single.EventId, single.ReceivedAt, RawRecordCodec.ToLine(single));
+
+        // Küçük grup 1 MB taban ayırmamalı; SOH ilk parçası 4 KB.
+        Assert.True(
+            small.AllocatedBytes <= 8 * 1024,
+            string.Create(CultureInfo.InvariantCulture, $"Beklenen <= 8 KiB, ayrılan {small.AllocatedBytes}"));
+
+        var multi = new RawObjectBuilder();
+        var ts = new DateTimeOffset(2026, 8, 16, 12, 0, 0, TimeSpan.Zero);
+        var records = new List<RawRecord>();
+        var payload = new string('x', 900);
+
+        for (var i = 0; i < 240; i++)
+        {
+            var record = Record(string.Create(CultureInfo.InvariantCulture, $"{payload}-{i:D4}"));
+            records.Add(record);
+            multi.Add(record.EventId, ts, RawRecordCodec.ToLine(record));
+        }
+
+        Assert.True(multi.UncompressedBytes > 200 * 1024);
+        // Parça sınırı 64 KB olduğundan ek ayrılan alan en fazla bir parça boyutu kadar olur.
+        Assert.True(
+            multi.AllocatedBytes - multi.UncompressedBytes <= 64 * 1024,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Katlama israfı saptandı: ayrılan={multi.AllocatedBytes}, yazılan={multi.UncompressedBytes}"));
+
+        var built = multi.Build(3);
+        Assert.Equal(records.Count, built.EventCount);
+
+        var plainLines = Encoding.UTF8.GetString(RawObjectBuilder.Decompress(built.Compressed))
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(records.Count, plainLines.Length);
+
+        var mid = built.Refs[123];
+        var extracted = RawObjectBuilder.ExtractLine(built.Compressed, mid.Offset, mid.Length);
+        var restored = RawRecordCodec.Read(extracted.Span);
+        Assert.Equal(records[123].EventId, restored.EventId);
     }
 }

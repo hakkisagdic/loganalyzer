@@ -14,4 +14,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="LogAnalyzer.UnitTests" />
+    <InternalsVisibleTo Include="LogAnalyzer.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

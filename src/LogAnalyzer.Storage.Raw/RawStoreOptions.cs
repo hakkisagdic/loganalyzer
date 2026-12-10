@@ -24,10 +24,21 @@ public sealed class RawStoreOptions
     /// </summary>
     public long TargetObjectBytes { get; set; } = 64L * 1024 * 1024;
 
+    /// <summary>
+    /// Tek bir segment yüklenirken açık tüm kurucuların (builder) toplam
+    /// sıkıştırılmamış bayt bütçesi. Aşıldığında en büyük kurucu kapatılıp
+    /// yazılır; böylece bellek segment boyutu (~128 MB) yerine bu bütçeyle
+    /// sınırlanır.
+    /// </summary>
+    public long SegmentBuildBudgetBytes { get; set; } = 16L * 1024 * 1024;
+
     public int CompressionLevel { get; set; } = 3;
 
     /// <summary>Yükleyicinin bekleyen segmentlere bakma sıklığı.</summary>
     public TimeSpan UploadInterval { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Ardışık başarısız turlarda uygulanacak geri çekilme üst sınırı.</summary>
+    public TimeSpan MaxFailureBackoff { get; set; } = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// Segment, yüklendiği <b>doğrulandıktan sonra</b> bu süre daha tutulur

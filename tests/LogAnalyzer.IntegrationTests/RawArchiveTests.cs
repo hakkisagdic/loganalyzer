@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LogAnalyzer.Contracts;
 using LogAnalyzer.ControlPlane;
@@ -351,4 +352,116 @@ public sealed class RawArchiveTests(DevStackFixture stack) : IAsyncLifetime
         Assert.NotNull(entry.VerifiedAt);
     }
 
+    /// <summary>
+    /// Koşturulduğunda kanıtladığı şey: gerçek Postgres ve gerçek RustFS/S3
+    /// karşısında çok nesneli bir segment yüklemesi yarıda kesildiğinde,
+    /// başarıyla yazılan ilk nesnelerin manifest satırları veritabanına hemen
+    /// kaydedilir ve sonraki turda yeniden <c>PutAsync</c> yapılmadan yalnızca
+    /// kalan nesneler yüklenir.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Yarim_kalan_yukleme_gercek_depoda_kaldigi_yerden_devam_ediyor()
+    {
+        await using (var db = await _factory.CreateDbContextAsync(TestContext.Current.CancellationToken))
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                db.Sources.Add(new SourceEntity
+                {
+                    SourceId = string.Create(CultureInfo.InvariantCulture, $"src-partial-{i}"),
+                    PeerAddress = string.Create(CultureInfo.InvariantCulture, $"10.2.0.{i + 1}"),
+                    OwnerGroup = string.Create(CultureInfo.InvariantCulture, $"grp-partial-{i}"),
+                    SourceClass = "firewall",
+                });
+            }
+
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var baseOptions = Options();
+        var options = new RawStoreOptions
+        {
+            ServiceUrl = baseOptions.ServiceUrl,
+            Bucket = baseOptions.Bucket,
+            AccessKey = baseOptions.AccessKey,
+            SecretKey = baseOptions.SecretKey,
+            ForcePathStyle = baseOptions.ForcePathStyle,
+            Region = baseOptions.Region,
+            CompressionLevel = baseOptions.CompressionLevel,
+            SegmentBuildBudgetBytes = 1_000,
+        };
+
+        using var store = new FakeObjectStoreOverS3(new S3RawObjectStore(
+            Microsoft.Extensions.Options.Options.Create(options)));
+        await store.EnsureBucketAsync(TestContext.Current.CancellationToken);
+
+        var body = new string('s', 300);
+        var segments = new FakeSegmentSource();
+        segments.Add(
+            "segment-partial",
+            Enumerable.Range(0, 4).Select(i =>
+                (ReadOnlyMemory<byte>)RawRecordCodec.ToLine(
+                    Record(
+                        string.Create(CultureInfo.InvariantCulture, $"{body}-{i}"),
+                        string.Create(CultureInfo.InvariantCulture, $"10.2.0.{i + 1}")))));
+
+        store.FailOnPut(3);
+        var firstUploader = new RawArchiveUploader(
+            segments,
+            store,
+            _factory,
+            new SourceDirectory(_factory),
+            new NullRawRefSink(),
+            Microsoft.Extensions.Options.Options.Create(options),
+            NullLogger<RawArchiveUploader>.Instance);
+
+        await Assert.ThrowsAsync<IOException>(
+            () => firstUploader.RunOnceAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(3, store.PutCalls);
+
+        await using (var db = await _factory.CreateDbContextAsync(TestContext.Current.CancellationToken))
+        {
+            var partialRows = await db.RawManifest
+                .Where(m => m.WalSegment == "segment-partial")
+                .ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, partialRows.Count);
+            Assert.All(partialRows, r => Assert.Equal(RawObjectState.Verified, r.State));
+        }
+
+        store.ClearPutFailure();
+        var resumedUploader = new RawArchiveUploader(
+            segments,
+            store,
+            _factory,
+            new SourceDirectory(_factory),
+            new NullRawRefSink(),
+            Microsoft.Extensions.Options.Options.Create(options),
+            NullLogger<RawArchiveUploader>.Instance);
+
+        var resumed = await resumedUploader.RunOnceAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, resumed.ObjectsWritten);
+        Assert.Equal(5, store.PutCalls);
+
+        await using var check = await _factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
+        var rows = await check.RawManifest
+            .Where(m => m.WalSegment == "segment-partial")
+            .OrderBy(m => m.ObjectKey)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, rows.Count);
+        Assert.All(rows, r => Assert.Equal(RawObjectState.Verified, r.State));
+
+        var reader = new RawReader(store);
+        foreach (var row in rows)
+        {
+            var records = await reader.ReadObjectAsync(
+                row.ObjectKey,
+                AccessScope.System("test"),
+                TestContext.Current.CancellationToken);
+            Assert.Single(records);
+        }
+    }
 }
