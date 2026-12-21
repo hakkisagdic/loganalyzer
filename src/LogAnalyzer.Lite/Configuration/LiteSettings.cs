@@ -20,6 +20,11 @@ internal sealed partial record LiteSettings
     public const string EnableDemoKey = "LITE_ENABLE_DEMO";
     public const string DataDirectoryKey = "LITE_DATA_DIR";
     public const string CommitKey = "GIT_SHA";
+    public const string MaxEventsKey = "LITE_MAX_EVENTS";
+    public const string RetentionHoursKey = "LITE_RETENTION_HOURS";
+
+    public const int DefaultMaxEvents = 10000;
+    public const int DefaultRetentionHours = 168;
 
     public const string DefaultDataDirectory = "/app/data";
 
@@ -35,6 +40,12 @@ internal sealed partial record LiteSettings
     public bool EnableDemo { get; init; }
 
     public string DataDirectory { get; init; } = DefaultDataDirectory;
+
+    /// <summary>Günlükte tutulan en fazla olay sayısı (en az 100).</summary>
+    public int MaxEvents { get; init; } = DefaultMaxEvents;
+
+    /// <summary>Olayların saklanma süresi, saat (en az 1).</summary>
+    public int RetentionHours { get; init; } = DefaultRetentionHours;
 
     /// <summary>Doğrulanmış commit SHA'sı; geçersiz ya da boşsa <c>null</c>.</summary>
     public string? Commit { get; init; }
@@ -94,6 +105,8 @@ internal sealed partial record LiteSettings
             EnableDemo = string.Equals(configuration[EnableDemoKey]?.Trim(), "true", StringComparison.OrdinalIgnoreCase),
             DataDirectory = string.IsNullOrWhiteSpace(dataDirectory) ? DefaultDataDirectory : dataDirectory.Trim(),
             Commit = SanitizeCommit(configuration[CommitKey]),
+            MaxEvents = int.TryParse(configuration[MaxEventsKey], out var maxEvents) && maxEvents >= 100 ? maxEvents : DefaultMaxEvents,
+            RetentionHours = int.TryParse(configuration[RetentionHoursKey], out var hours) && hours >= 1 ? hours : DefaultRetentionHours,
             Warnings = warnings,
         };
     }

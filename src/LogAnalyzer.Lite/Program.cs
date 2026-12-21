@@ -70,12 +70,16 @@ app.MapPost("/api/v1/ingest", (IngestRequest request, IncidentFlightRecorder rec
     return Results.Ok(response);
 }).WithMetadata(IngestTokenRequirement.Instance);
 
-// --- Incidents ---
-app.MapGet("/api/v1/incidents", (int? limit, string? search, string? level, string? source, IncidentFlightRecorder recorder) =>
-{
-    var incidents = recorder.GetIncidents(limit ?? 50, search, level, source);
-    return Results.Ok(incidents);
-});
+// --- Events & Incidents ---
+// /incidents: eski ad, aynı veri; /events: gelen + giden tam trafik günlüğü.
+static IResult QueryEvents(
+    int? limit, string? search, string? level, string? source,
+    string? direction, string? tenantId, bool? incidentsOnly,
+    IncidentFlightRecorder recorder) =>
+    Results.Ok(recorder.GetIncidents(limit ?? 100, search, level, source, direction, tenantId, incidentsOnly));
+
+app.MapGet("/api/v1/incidents", QueryEvents);
+app.MapGet("/api/v1/events", QueryEvents);
 
 app.MapGet("/api/v1/incidents/{id}", (string id, IncidentFlightRecorder recorder) =>
 {
@@ -152,6 +156,8 @@ if (settings.EnableDemo)
         recorder.Ingest(new IngestRequest
         {
             TrackingId = trackingId,
+            CorrelationId = Guid.NewGuid().ToString("N"),
+            Direction = selected.Item2 == 504 || selected.Item2 == 401 ? "Outbound" : "Inbound",
             Level = selected.Item2 >= 500 ? "Fatal" : "Error",
             Source = selected.Item3,
             Endpoint = selected.Item4,
