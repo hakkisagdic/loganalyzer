@@ -64,7 +64,7 @@ async function loadStats() {
 
 async function loadIncidents() {
   try {
-    const res = await fetch(`${basePath}/api/v1/incidents?limit=100`);
+    const res = await fetch(`${basePath}/api/v1/events?limit=200`);
     if (!res.ok) return;
     allIncidents = await res.json();
     renderIncidents(allIncidents);
@@ -117,14 +117,19 @@ function renderIncidents(list) {
 function filterIncidents() {
   const search = document.getElementById('search-input').value.toLocaleLowerCase('tr-TR');
   const level = document.getElementById('level-select').value;
+  const dirEl = document.getElementById('direction-select');
+  const direction = dirEl ? dirEl.value : '';
 
   const filtered = allIncidents.filter(i => {
     const matchesLevel = !level || (i.level && i.level.toLowerCase() === level.toLowerCase());
+    const matchesDir = !direction || ((i.direction || 'Inbound').toLowerCase() === direction.toLowerCase());
     const matchesSearch = !search ||
       (i.trackingId && i.trackingId.toLocaleLowerCase('tr-TR').includes(search)) ||
+      (i.correlationId && i.correlationId.toLocaleLowerCase('tr-TR').includes(search)) ||
+      (i.provider && i.provider.toLocaleLowerCase('tr-TR').includes(search)) ||
       (i.endpoint && i.endpoint.toLocaleLowerCase('tr-TR').includes(search)) ||
       (i.errorMessage && i.errorMessage.toLocaleLowerCase('tr-TR').includes(search));
-    return matchesLevel && matchesSearch;
+    return matchesLevel && matchesDir && matchesSearch;
   });
 
   renderIncidents(filtered);
