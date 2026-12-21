@@ -8,7 +8,7 @@ relationships:
     type: related_to
   - target: "[[references/kapsam-nerede-kalindi]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: derived_from
 sources:
   - docs/epic/pazar-arastirmasi-ve-feature-parity/index.md

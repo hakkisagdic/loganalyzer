@@ -10,7 +10,7 @@ relationships:
     type: related_to
   - target: "[[skills/kapsam-kapanacak-ile-kapanmayacagi-ayirmak]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: derived_from
 sources:
   - docs/epic/devir-notu-kota-kesintisi/index.md
