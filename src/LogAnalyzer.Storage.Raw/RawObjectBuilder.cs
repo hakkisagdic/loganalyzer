@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Globalization;
 using System.Security.Cryptography;
 using ZstdSharp;
@@ -49,23 +48,44 @@ public sealed record BuiltRawObject(
 /// </summary>
 public sealed class RawObjectBuilder
 {
-    private readonly ArrayBufferWriter<byte> _buffer = new(1024 * 1024);
+    // SOH sınırının (< 85.000 bayt) altında kalan kademeli parçalar: küçük
+    // gruplar 1 MB taban ayırmaz, büyük gruplar Array.Resize katlaması yapmaz.
+    private const int InitialChunkSize = 4 * 1024;
+    private const int MediumChunkSize = 16 * 1024;
+    private const int MaxChunkSize = 64 * 1024;
+
+    private readonly List<(byte[] Buffer, int Count)> _chunks = [];
     private readonly List<RawRefEntry> _refs = [];
+    private long _writtenCount;
     private DateTimeOffset _tsFrom = DateTimeOffset.MaxValue;
     private DateTimeOffset _tsTo = DateTimeOffset.MinValue;
 
     public int EventCount => _refs.Count;
 
-    public long UncompressedBytes => _buffer.WrittenCount;
+    public long UncompressedBytes => _writtenCount;
+
+    internal long AllocatedBytes
+    {
+        get
+        {
+            long total = 0;
+            foreach (var (buffer, _) in _chunks)
+            {
+                total += buffer.Length;
+            }
+
+            return total;
+        }
+    }
 
     public bool IsEmpty => _refs.Count == 0;
 
     public void Add(Guid eventId, DateTimeOffset timestamp, ReadOnlySpan<byte> ndjsonLine)
     {
-        _refs.Add(new RawRefEntry(eventId, _buffer.WrittenCount, ndjsonLine.Length));
+        _refs.Add(new RawRefEntry(eventId, _writtenCount, ndjsonLine.Length));
 
-        _buffer.Write(ndjsonLine);
-        _buffer.Write("\n"u8);
+        WriteBytes(ndjsonLine);
+        WriteBytes("\n"u8);
 
         if (timestamp < _tsFrom)
         {
@@ -85,8 +105,12 @@ public sealed class RawObjectBuilder
             throw new InvalidOperationException("Boş nesne yazılmaz.");
         }
 
+        ReadOnlySpan<byte> plain = _chunks.Count == 1
+            ? _chunks[0].Buffer.AsSpan(0, _chunks[0].Count)
+            : CombineChunks();
+
         using var compressor = new Compressor(compressionLevel);
-        var compressed = compressor.Wrap(_buffer.WrittenSpan).ToArray();
+        var compressed = compressor.Wrap(plain).ToArray();
 
         return new BuiltRawObject(
             compressed,
@@ -95,6 +119,46 @@ public sealed class RawObjectBuilder
             _tsFrom,
             _tsTo,
             _refs);
+    }
+
+    private void WriteBytes(ReadOnlySpan<byte> data)
+    {
+        while (!data.IsEmpty)
+        {
+            if (_chunks.Count == 0 || _chunks[^1].Count == _chunks[^1].Buffer.Length)
+            {
+                var nextSize = _chunks.Count switch
+                {
+                    0 => InitialChunkSize,
+                    1 => MediumChunkSize,
+                    _ => MaxChunkSize,
+                };
+                _chunks.Add((new byte[nextSize], 0));
+            }
+
+            var lastIndex = _chunks.Count - 1;
+            var (buffer, count) = _chunks[lastIndex];
+            var toCopy = Math.Min(data.Length, buffer.Length - count);
+
+            data[..toCopy].CopyTo(buffer.AsSpan(count));
+            _chunks[lastIndex] = (buffer, count + toCopy);
+            _writtenCount += toCopy;
+            data = data[toCopy..];
+        }
+    }
+
+    private byte[] CombineChunks()
+    {
+        var combined = new byte[checked((int)_writtenCount)];
+        var offset = 0;
+
+        foreach (var (buffer, count) in _chunks)
+        {
+            Buffer.BlockCopy(buffer, 0, combined, offset, count);
+            offset += count;
+        }
+
+        return combined;
     }
 
     /// <summary>Nesneyi açıp istenen konumdaki satırı verir.</summary>

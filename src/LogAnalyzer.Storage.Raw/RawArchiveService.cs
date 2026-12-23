@@ -139,19 +139,23 @@ public sealed class RawArchiveService(
             _options.SegmentRetention.TotalHours);
     }
 
-    private async Task RunLoopAsync(
+    internal async Task RunLoopAsync(
         string name,
         TimeSpan interval,
         Func<CancellationToken, Task> work,
         CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(interval, _time);
+        var consecutiveFailures = 0;
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            TimeSpan nextDelay;
+
             try
             {
                 await work(stoppingToken);
+                consecutiveFailures = 0;
+                nextDelay = interval;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -159,18 +163,49 @@ public sealed class RawArchiveService(
             }
             catch (Exception ex)
             {
-                // Yutuluyor ama SESSİZ değil: bir sonraki turda yeniden denenir.
-                logger.LogError(ex, "Ham arşiv {Loop} turu başarısız; bir sonraki turda yeniden denenecek.", name);
+                if (consecutiveFailures < int.MaxValue)
+                {
+                    consecutiveFailures++;
+                }
+
+                nextDelay = ComputeNextDelay(interval, _options.MaxFailureBackoff, consecutiveFailures);
+
+                // Yutuluyor ama SESSİZ değil: üstel geri çekilme ile yeniden denenir.
+                logger.LogError(
+                    ex,
+                    "Ham arşiv {Loop} turu başarısız (ardışık {Failures}); {Delay} sonra yeniden denenecek.",
+                    name,
+                    consecutiveFailures,
+                    nextDelay);
             }
 
             try
             {
-                await timer.WaitForNextTickAsync(stoppingToken);
+                await Task.Delay(nextDelay, _time, stoppingToken);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
         }
+    }
+
+    internal static TimeSpan ComputeNextDelay(TimeSpan interval, TimeSpan maxBackoff, int consecutiveFailures)
+    {
+        if (consecutiveFailures <= 0 || interval <= TimeSpan.Zero)
+        {
+            return interval;
+        }
+
+        var cap = maxBackoff > interval ? maxBackoff : interval;
+        var capTicks = cap.Ticks;
+        var delayTicks = interval.Ticks;
+
+        for (var i = 0; i < consecutiveFailures && delayTicks < capTicks; i++)
+        {
+            delayTicks = delayTicks > capTicks / 2 ? capTicks : delayTicks * 2;
+        }
+
+        return TimeSpan.FromTicks(delayTicks);
     }
 }

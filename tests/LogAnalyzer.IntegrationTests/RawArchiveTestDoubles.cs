@@ -1,3 +1,4 @@
+using System.Globalization;
 using LogAnalyzer.ControlPlane;
 using LogAnalyzer.Storage.Raw;
 using Microsoft.EntityFrameworkCore;
@@ -58,12 +59,27 @@ public sealed class FakeObjectStoreOverS3(S3RawObjectStore inner) : IRawObjectSt
     private readonly Dictionary<string, byte[]> _corrupted = new(StringComparer.Ordinal);
     private readonly HashSet<string> _lost = new(StringComparer.Ordinal);
     private bool _hidden;
+    private int _putCalls;
+    private int? _failOnPut;
+
+    public int PutCalls => Volatile.Read(ref _putCalls);
+
+    public void FailOnPut(int putNumber) => _failOnPut = putNumber;
+
+    public void ClearPutFailure() => _failOnPut = null;
 
     public Task EnsureBucketAsync(CancellationToken cancellationToken = default) =>
         inner.EnsureBucketAsync(cancellationToken);
 
     public Task PutAsync(string key, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
     {
+        var call = Interlocked.Increment(ref _putCalls);
+        if (_failOnPut == call)
+        {
+            throw new IOException(
+                string.Create(CultureInfo.InvariantCulture, $"Simulated S3 put failure on call #{call}"));
+        }
+
         // Yazma kaybı GERİ ALIYOR: kurtarma (T40) nesneyi yeniden yazdığında
         // artık kayıp değil. Kalıcı olsaydı kurtarmanın geri okuma doğrulaması
         // hiçbir zaman geçemez ve test kurtarmayı değil taklidi ölçerdi.
