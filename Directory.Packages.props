@@ -87,7 +87,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Parser motoru">
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <!--
       Cihaz config toplama (T26). Ürünün cihazlara SSH ile bağlanan tek
