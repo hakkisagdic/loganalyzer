@@ -191,6 +191,14 @@
       kalanı zaten 10.0.11 ailesinde.
     -->
     <PackageVersion Include="Microsoft.Bcl.Memory" Version="10.0.11" />
+
+    <!--
+      GEÇİŞLİ ÇİVİ, aynı gerekçe. `Microsoft.IdentityModel.Tokens` 8.19.2
+      `Microsoft.Bcl.Cryptography` 10.0.2'yi çekiyor ve o sürümde YÜKSEK önem
+      dereceli bir açık var (GHSA-jhxf-6qff-p2jg); NU1903 derlemeyi kırıyor.
+      10.0.16 açığın kapandığı sürüm.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
