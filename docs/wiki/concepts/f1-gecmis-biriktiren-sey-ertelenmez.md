@@ -4,7 +4,7 @@ category: concepts
 tags: [mimari, surec, kavram, loganalyzer]
 aliases: [faz sıralaması, change_events, dilimleme mantığı]
 relationships:
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: part_of
   - target: "[[concepts/f1-sema-karari-bir-kez-verilir]]"
     type: related_to
@@ -19,7 +19,7 @@ sources:
   - docs/epic/f1-kapanis/index.md
   - docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md
   - docs/epic/tickets/api-uclari/index.md
-source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/index.md=d8d5147c6301"
+source_digest: "sha256-12/v1 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/tickets/api-uclari/index.md=ba923b1f1ea3 docs/epic/tickets/depolama-ve-kapsam-kapisi/index.md=48e3365e089e docs/epic/tickets/index.md=d8d5147c6301"
 summary: Faz sıralamasının ölçütü "önce kolay olan" değil; geçmiş biriktirmek zorunda olan şey ilk faza girer, biriktirmeyen ertelenir. Ham arşiv ve change_events F1'de bu yüzden var.
 provenance:
   extracted: 0.82

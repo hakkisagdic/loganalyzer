@@ -10,7 +10,7 @@ relationships:
     type: uses
   - target: "[[skills/f2-ekran-tutarliligi]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources:
   - docs/epic/f2-teknik-plan/index.md

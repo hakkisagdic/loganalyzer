@@ -20,7 +20,7 @@
 # SÜRÜM SABİTLEME: hiçbir imajda `latest` yok (K25 riski, compose ile aynı kural).
 # ============================================================================
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.400-noble AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble AS build
 
 WORKDIR /src
 
@@ -54,7 +54,7 @@ RUN dotnet publish src/LogAnalyzer.Api/LogAnalyzer.Api.csproj \
         --output /app/publish
 
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.9-noble
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble
 
 WORKDIR /app
 

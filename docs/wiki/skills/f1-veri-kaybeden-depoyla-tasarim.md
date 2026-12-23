@@ -10,7 +10,7 @@ relationships:
     type: extends
   - target: "[[concepts/elle-tutulan-liste-bekciyi-korlestirir]]"
     type: related_to
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: part_of
 sources:
   - docs/epic/mimari-kararlar/index.md
@@ -20,7 +20,7 @@ sources:
   - docs/epic/tickets/replay/index.md
   - docs/epic/f1-kapanis/index.md
   - CLAUDE.md
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=c27efcea2f2a docs/epic/tickets/ham-arsiv-kurtarma/index.md=791799eef7a1 docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/replay/index.md=2e4308ae5d19"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 docs/epic/f1-kapanis/index.md=8a40816e0518 docs/epic/f1-teknik-plan/index.md=3ca404748fbc docs/epic/mimari-kararlar/index.md=dda731b4f522 docs/epic/tickets/ham-arsiv-kurtarma/index.md=791799eef7a1 docs/epic/tickets/ham-arsiv/index.md=a8744b2c12b5 docs/epic/tickets/replay/index.md=2e4308ae5d19"
 summary: Olgunlaşmamış bir nesne deposu (RustFS 1.0-beta) replay'in tek kaynağıyken tasarımın veri kaybını varsayması gerekiyor. Beş koruma, en değerlisi manifest — ve T40'ın gösterdiği şey belgelenmiş bir korumanın mekanizmasız kalabildiği.
 provenance:
   extracted: 0.87

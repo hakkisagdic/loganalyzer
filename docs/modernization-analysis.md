@@ -1,6 +1,6 @@
 # LogAnalyzer LogAnalyzer Modernizasyon Analizi
 
-Bu belge, loganalyzer-loganalyzer projesinin kütüphane güncellemeleri, framework yükseltmeleri ve mimari iyileştirmeler için kapsamlı bir modernizasyon planı sunmaktadır.
+Bu belge, loganalyzer projesinin kütüphane güncellemeleri, framework yükseltmeleri ve mimari iyileştirmeler için kapsamlı bir modernizasyon planı sunmaktadır.
 
 ---
 

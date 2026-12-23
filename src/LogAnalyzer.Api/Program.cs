@@ -375,7 +375,7 @@ app.MapGet("/internal/discovery/stats", (
 
 app.MapGet("/", () => Results.Ok(new
 {
-    service = "loganalyzer-loganalyzer",
+    service = "loganalyzer",
     phase = "F2",
     status = "F1 tamamlandı; F2 sürüyor",
 }));

@@ -1,5 +1,5 @@
 ---
-title: "Mimari Kararlar — loganalyzer-loganalyzer"
+title: "Mimari Kararlar — loganalyzer"
 kind: spec
 ---
 
@@ -7,7 +7,7 @@ kind: spec
 
 2026-08-14 tarihinde, [pazar araştırması ve feature parity](../pazar-arastirmasi-ve-feature-parity/index.md)
 çalışması üzerine yapılan dört turluk netleştirme sonucunda alınan kararlar. Proje greenfield —
-`/Users/hakkisagdic/Projects/loganalyzer-loganalyzer` şu an boş.
+`/Users/hakkisagdic/Projects/loganalyzer` şu an boş.
 
 Bu belge karar tabanıdır. Türevleri:
 [F1 teknik plan](../f1-teknik-plan/index.md) · [RCA raporu özelliği](../rca-raporu-ozelligi/index.md)

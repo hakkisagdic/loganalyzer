@@ -8,7 +8,7 @@ title: Wiki Index
 
 Kapsam kararı, bayatlama bekçisi ve Obsidian kurulumu: [[README]]. Etiket sözlüğü: [[_meta/taxonomy]]. Vault'un bugünkü anlık görüntüsü: [[hot]]. İşlem kaydı: [[log]].
 
-Nereden başlanır: [[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]] projeyi anlatıyor, [[concepts/sessiz-yanlis-davranis]] ise vault'un geri kalanının etrafında döndüğü fikir.
+Nereden başlanır: [[projects/loganalyzer/loganalyzer]] projeyi anlatıyor, [[concepts/sessiz-yanlis-davranis]] ise vault'un geri kalanının etrafında döndüğü fikir.
 
 ## Concepts — kavramlar (24)
 
@@ -140,7 +140,7 @@ Tek bir belge kümesinin sıkıştırılmış hâli.
 
 ## Projects — proje (1)
 
-- [[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]] — Plugin tabanlı, çok formatlı log analiz platformu; F1 ve F2 kapandı, F3 ölçüm ağırlıklı faz.  
+- [[projects/loganalyzer/loganalyzer]] — Plugin tabanlı, çok formatlı log analiz platformu; F1 ve F2 kapandı, F3 ölçüm ağırlıklı faz.
   <sub>#log-analiz #mimari #proje #loganalyzer</sub>
 
 ## Entities
