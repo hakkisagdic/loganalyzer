@@ -6,7 +6,7 @@ aliases: [koordinatör protokolü, worktree düzeni]
 relationships:
   - target: "[[concepts/sessiz-yanlis-davranis]]"
     type: uses
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources: [CLAUDE.md, README.md]
 source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=8eeb0b31e9d4"

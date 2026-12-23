@@ -18,7 +18,7 @@ Katalog [[index]], bugünkü durum [[hot]], işlem kaydı [[log]], etiket sözl�
 
 ## 0 · Kapsam kararı — bu vault neye ait, neye ait değil
 
-**Bu vault yalnızca `loganalyzer-loganalyzer` deposuna ait ve geçicidir.**
+**Bu vault yalnızca `loganalyzer` deposuna ait ve geçicidir.**
 
 - **Kaynağı tek bir depo.** Her sayfa bu deponun kendi belgelerinden
   (`docs/epic/`, `CLAUDE.md`, `README.md`, `docs/graphify.md`,
@@ -82,7 +82,7 @@ değil** (`~/Library/Application Support/obsidian/obsidian.json` yok). İlk aç�
 3. Şu dizini seç:
 
 ```
-/Users/hakkisagdic/Projects/loganalyzer-loganalyzer/docs/wiki
+/Users/hakkisagdic/Projects/loganalyzer/docs/wiki
 ```
 
 4. Obsidian "Trust author and enable plugins?" diye sorarsa — bu vault'ta
@@ -92,7 +92,7 @@ değil** (`~/Library/Application Support/obsidian/obsidian.json` yok). İlk aç�
 Kısayol (aynı işi yapar, vault'u kaydeder):
 
 ```bash
-open "obsidian://open?path=%2FUsers%2Fhakkisagdic%2FProjects%2Floganalyzer-loganalyzer%2Fdocs%2Fwiki"
+open "obsidian://open?path=%2FUsers%2Fhakkisagdic%2FProjects%2Floganalyzer%2Fdocs%2Fwiki"
 ```
 
 Açıldıktan sonra sol altta **Graph view** (`Ctrl/Cmd+G`) düğümlerin birbirine
@@ -121,7 +121,7 @@ kasa. Bu deponun §7'de tarif ettiği sınıf.
 İkisi de artık kalıcı yolu gösteriyor:
 
 ```
-/Users/hakkisagdic/Projects/loganalyzer-loganalyzer/docs/wiki
+/Users/hakkisagdic/Projects/loganalyzer/docs/wiki
 ```
 
 **Bölüm silinmedi çünkü tuzak tekrar kurulabilir.** Vault'u bir worktree'den

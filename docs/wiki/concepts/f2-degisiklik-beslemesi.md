@@ -10,7 +10,7 @@ relationships:
     type: uses
   - target: "[[references/f2-kapanis]]"
     type: derived_from
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources:
   - docs/epic/f2-teknik-plan/index.md

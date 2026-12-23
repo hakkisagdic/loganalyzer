@@ -6,7 +6,7 @@ aliases: [graphify]
 relationships:
   - target: "[[skills/paralel-ajan-koordinasyonu]]"
     type: uses
-  - target: "[[projects/loganalyzer-loganalyzer/loganalyzer-loganalyzer]]"
+  - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources: [docs/graphify.md, CLAUDE.md, README.md]
 source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=8eeb0b31e9d4 docs/graphify.md=5cc01d2e969c"
