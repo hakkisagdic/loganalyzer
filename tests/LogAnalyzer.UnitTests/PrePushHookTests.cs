@@ -136,7 +136,47 @@ public sealed class PrePushHookTests
         Assert.All(runListCalls, line => Assert.Contains("--workflow ci.yml", line, StringComparison.Ordinal));
     }
 
-    private static async Task<int> RunHookAsync(string remoteRef, string ciStatus)
+    /// <summary>
+    /// <b>Özel değer taraması main dışındaki push'u da durduruyor</b> (FAB-2068).
+    /// Adı verilen program koşulamıyorsa push yine duruyor: koşamayan tarama
+    /// hiçbir şeyi geçirmemiştir.
+    /// </summary>
+    [Theory]
+    [InlineData("#!/bin/sh\ncat > /dev/null\nexit 1\n", "refs/heads/bir-dal", "success", 1)]
+    [InlineData(null, "refs/heads/bir-dal", "success", 1)]
+
+    // Tarama satırları görüyor: beklediği dalı okuyamazsa reddeder.
+    [InlineData("#!/bin/sh\ngrep -q refs/heads/bir-dal\n", "refs/heads/bir-dal", "success", 0)]
+
+    // Tarama stdin'i tükettikten sonra CI bakışı aynı satırları hâlâ okuyor.
+    [InlineData("#!/bin/sh\ncat > /dev/null\nexit 0\n", "refs/heads/main", "failure", 1)]
+    [InlineData("#!/bin/sh\ncat > /dev/null\nexit 0\n", "refs/heads/main", "success", 0)]
+    public async Task Ozel_deger_taramasi_once_kosuyor(string? scan, string remoteRef, string ciStatus, int expectedExit)
+    {
+        Assert.SkipUnless(ShellAvailable, "`sh` yok (Windows) — kanca kabuk betiği.");
+
+        var folder = Directory.CreateTempSubdirectory("prepush").FullName;
+        try
+        {
+            var program = Path.Combine(folder, "tarama");
+            if (scan is not null)
+            {
+                await File.WriteAllTextAsync(program, scan, TestContext.Current.CancellationToken);
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                }
+            }
+
+            Assert.Equal(expectedExit, await RunHookAsync(remoteRef, ciStatus, program));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static async Task<int> RunHookAsync(string remoteRef, string ciStatus, string? privateScan = null)
     {
         var info = new ProcessStartInfo("sh", HookPath)
         {
@@ -147,6 +187,16 @@ public sealed class PrePushHookTests
         };
 
         info.Environment["LOGANALYZER_CI_STATUS"] = ciStatus;
+
+        // Makinenin kendi git ayarı teste karışmıyor; tarama yalnız burada verilirse var.
+        info.Environment["GIT_CONFIG_GLOBAL"] = "/dev/null";
+        info.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
+        info.Environment["GIT_CONFIG_COUNT"] = privateScan is null ? "0" : "1";
+        if (privateScan is not null)
+        {
+            info.Environment["GIT_CONFIG_KEY_0"] = "hooks.privateScan";
+            info.Environment["GIT_CONFIG_VALUE_0"] = privateScan;
+        }
 
         using var process = Process.Start(info)
             ?? throw new InvalidOperationException("`sh` başlatılamadı.");

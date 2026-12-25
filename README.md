@@ -77,6 +77,9 @@ olay: compose dosyası dört merge boyunca ayrıştırılamıyordu, kapı her ko
 kırmızı yanıyordu ve kimse bakmadığı için üstüne üç merge daha kondu (B18/B19).
 Bilerek geçmek için `git push --no-verify`.
 
+Kanca ondan önce `git config hooks.privateScan` ile adı verilen programı koşar:
+program reddederse ya da koşulamıyorsa push durur. Ad verilmemişse atlanır.
+
 `gh` kurulu değilse kanca **gürültülü biçimde açık kalıyor** — kapatsaydı
 `--no-verify` alışkanlığa döner ve kanca tamamen ölürdü. O boşluğu GitHub
 tarafındaki `.github/workflows/ci-red.yml` kapatıyor: main kırmızı kaldığında

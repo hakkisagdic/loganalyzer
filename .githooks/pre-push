@@ -35,13 +35,35 @@
 
 set -eu
 
+# ÖNCE ÖZEL DEĞER TARAMASI (FAB-2068). `core.hooksPath` bu deponun kendi klasörü
+# olduğu için makinenin her push'ta koştuğu genel kanca burada koşmuyor. Yerini
+# `git config hooks.privateScan` ile adı verilen program alıyor: reddederse push
+# durur. Ad verilmiş ama program koşulamıyorsa da durur — koşamayan tarama hiçbir
+# şeyi geçirmemiştir. Ad hiç verilmemişse (başka bir makine) davranış eskisi gibi.
+#
+# stdin bir kez okunabilir: hem tarama hem aşağıdaki döngü aynı satırları ister.
+girdi=$(cat)
+tarama=$(git config --path --get hooks.privateScan) || tarama=""
+if [ -n "$tarama" ]; then
+    if [ ! -f "$tarama" ] || [ ! -x "$tarama" ]; then
+        echo "pre-push: hooks.privateScan koşulabilir bir program değil; push durduruldu" >&2
+        exit 1
+    fi
+    printf '%s\n' "$girdi" | "$tarama" "$@" || {
+        echo "pre-push: özel değer taraması reddetti; push durduruldu" >&2
+        exit 1
+    }
+fi
+
 # stdin: <yerel ref> <yerel sha> <uzak ref> <uzak sha>
 pushing_main=0
 while read -r _localref _localsha remoteref _remotesha; do
     case "$remoteref" in
         refs/heads/main) pushing_main=1 ;;
     esac
-done
+done <<GIRDI
+$girdi
+GIRDI
 
 [ "$pushing_main" -eq 1 ] || exit 0
 
