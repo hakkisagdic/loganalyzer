@@ -40,9 +40,9 @@ Planlama belgeleri Traycer epic'inde:
 ## 🚀 LogAnalyzer Lite (Incident Flight Recorder)
 
 Gereksiz disk şişkinliği ve ağır bağımlılıklar olmadan doğrudan olay ve hata odaklı çalışan hafifleştirilmiş mod:
-- **Zero-Bloat In-Memory Ring Buffer:** Başarılı istekleri diskte biriktirmez, yalnızca sayaç ve SLA metriği olarak tutar.
+- **Zero-Bloat In-Memory Ring Buffer:** Başarılı istekleri diskte biriktirmez, yalnızca sayaç ve ortalama süre olarak tutar.
 - **Incident Flight Recorder:** 4xx/5xx ve fırlatılan istisnaları (exceptions) payload, stack trace, headers ve latency değerleriyle kara kutu gibi saklar.
-- **Dahili Canlı Dashboard:** `http://localhost:5060` üzerinden canlı akış, cURL kopyalama ve anında filtreleme.
+- **Dahili Canlı Dashboard:** `http://localhost:5060` üzerinden canlı akış ve anında filtreleme.
 - **Tek Tuşla Süpürme (Purge):** Hafızayı veya eski olayları anında temizleme (`/api/v1/logs/purge`).
 
 ```bash
