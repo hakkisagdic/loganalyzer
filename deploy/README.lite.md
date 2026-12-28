@@ -19,6 +19,24 @@ için yerel bir dizin verin (`.gitignore`'da):
 LITE_DATA_DIR=./.lite-data dotnet run --project src/LogAnalyzer.Lite
 ```
 
+## Yerelde tek komut
+
+```bash
+docker compose -f deploy/docker-compose.lite.yml up -d
+```
+
+Ardından `http://127.0.0.1:5060` adresini açın. Durdurmak için:
+
+```bash
+docker compose -f deploy/docker-compose.lite.yml down
+```
+
+Yayımlanmış imaj (ilk sürümden sonra):
+
+```bash
+docker run --rm -p 127.0.0.1:5060:5060 ghcr.io/hakkisagdic/loganalyzer-lite:1.1.0
+```
+
 ## Ortam değişkenleri
 
 | Değişken | Varsayılan | Anlamı |
