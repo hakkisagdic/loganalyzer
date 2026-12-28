@@ -148,6 +148,45 @@ public sealed partial class DeploymentContractTests
         Assert.All(ports.Children, p => Assert.StartsWith("127.0.0.1:", Scalar(p), StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void Yerel_compose_dis_ag_ve_dis_birim_istemiyor()
+    {
+        var root = LoadYaml("deploy/docker-compose.lite.yml");
+        var service = Map(Map(root, "services"), "loganalyzer-lite");
+
+        Assert.Null(Child(root, "networks"));
+        Assert.Null(Child(service, "networks"));
+
+        if (Child(root, "volumes") is YamlMappingNode volumes)
+        {
+            Assert.All(volumes.Children, entry =>
+            {
+                if (entry.Value is YamlMappingNode volume && Child(volume, "external") is { } external)
+                {
+                    Assert.NotEqual("true", Scalar(external));
+                }
+            });
+        }
+    }
+
+    [Fact]
+    public void Lite_yayin_akisi_yalniz_lite_etiketiyle_kosuyor()
+    {
+        const string path = ".github/workflows/lite-release.yml";
+        var text = File.ReadAllText(RepositoryRoot.File(path.Split('/')));
+        var root = LoadYaml(path);
+        var trigger = Child(root, "on") ?? Child(root, "true");
+
+        Assert.NotNull(trigger);
+        var triggers = (YamlMappingNode)trigger!;
+        Assert.Equal(new[] { "push" }, triggers.Children.Keys.Select(Scalar));
+        var push = Map(triggers, "push");
+        Assert.Equal(new[] { "tags" }, push.Children.Keys.Select(Scalar));
+        var tags = ((YamlSequenceNode)Child(push, "tags")!).Children.Select(Scalar).ToArray();
+        Assert.Equal(new[] { "lite-v*" }, tags);
+        Assert.DoesNotContain("secrets.", text, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex(@"^\s*#.*$", RegexOptions.Multiline)]
     private static partial Regex DockerComment();
 

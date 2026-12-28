@@ -1,0 +1,49 @@
+name: LogAnalyzer Lite imaj yayını
+
+on:
+  push:
+    tags:
+      - "lite-v*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  lite-release:
+    name: Lite imajını GHCR'a yayımla
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # Kurulum gerekçesi ci.yml içindeki `lite` işiyle aynı (codeload kesintileri).
+      - name: .NET SDK kur
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+
+      - name: Etiket csproj sürümüyle uyuşuyor mu
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/LogAnalyzer.Lite/LogAnalyzer.Lite.csproj | head -n1)
+          if [ -z "$version" ] || [ "lite-v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Etiket ${GITHUB_REF_NAME}, csproj sürümü 'lite-v${version}' değil." >&2
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Lite testleri
+        run: dotnet test tests/LogAnalyzer.Lite.Tests --configuration Release
+
+      - name: GHCR'a giriş
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Lite imajını derle ve it
+        run: |
+          set -euo pipefail
+          image="ghcr.io/hakkisagdic/loganalyzer-lite"
+          docker build -f deploy/Dockerfile.lite --build-arg GIT_SHA="${GITHUB_SHA}" -t "${image}:${VERSION}" -t "${image}:latest" .
+          docker push "${image}:${VERSION}"
+          docker push "${image}:latest"

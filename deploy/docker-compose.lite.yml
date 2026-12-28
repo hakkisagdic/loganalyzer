@@ -3,8 +3,8 @@
 # Üretim (Coolify) için docker-compose.coolify.lite.yml kullanılır; bu dosya
 # sabit container_name ve projeye bağlı (external olmayan) bir birim taşıyor,
 # yani başka bir proje adıyla kaldırıldığında BOŞ bir birimle başlar.
-# Geçiş kitabı: deploy/README.lite.md. `coolify` ağı yerelde yoksa:
-# `docker network create coolify`.
+# Geçiş kitabı: deploy/README.lite.md. Yalnızca yerel makine içindir;
+# varsayılan compose ağı yeter, dış bir ağ istemez.
 
 services:
   loganalyzer-lite:
@@ -29,12 +29,6 @@ services:
       - LITE_ALLOWED_ORIGINS=${LITE_ALLOWED_ORIGINS:-}
       - LITE_FRAME_ANCESTORS=${LITE_FRAME_ANCESTORS:-}
       - LITE_ENABLE_DEMO=${LITE_ENABLE_DEMO:-false}
-    networks:
-      - coolify
 
 volumes:
   loganalyzer-data:
-
-networks:
-  coolify:
-    external: true
