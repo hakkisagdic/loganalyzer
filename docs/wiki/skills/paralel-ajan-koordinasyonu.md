@@ -9,7 +9,7 @@ relationships:
   - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources: [CLAUDE.md, README.md]
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=8eeb0b31e9d4"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=62967b37ce79"
 summary: Bu depoda iş bir koordinatör ve paralel uygulayıcı ajanlarla yürüyor. Test bölünmesi, worktree yaşam döngüsü ve birleştirme sırası ölçülmüş olaylardan doğdu.
 provenance:
   extracted: 0.85
@@ -114,7 +114,9 @@ yeniden yazdıysa onun dalı önce girer; tersi olursa aynı iş iki kez yapıl�
 Kural: `git push`'un ardından `gh run list` ile koşumun sonucuna bak. Kırmızıysa
 sıradaki ticket'ı verme. Aynı ders README'de kanca olarak da çivilenmiş —
 `.githooks/pre-push` `main`'e push'tan önce önceki CI koşumuna bakıp kırmızıysa
-durduruyor.
+durduruyor. Kanca ondan önce `git config hooks.privateScan` ile adı verilen
+programı koşuyor: program reddederse ya da koşulamıyorsa push duruyor, ad
+verilmemişse bu adım atlanıyor.
 
 **Simetrisi de doğru ve ölçüldü:** `posthog-js` bir merge ile `package.json`'a
 girdi, `node_modules`'a girmedi. **CI yeşildi** çünkü orada `npm ci` koşuyor;
