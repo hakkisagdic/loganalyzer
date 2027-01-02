@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
@@ -22,6 +26,7 @@ jobs:
   build:
     name: Derle ve birim testleri
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # `fetch-depth: 0` ŞART, ve eksikliği ölçülerek bulundu.
       #
@@ -42,8 +47,9 @@ jobs:
       # T61 bu hâli ÖNCEDEN bildirdi ve boş küme bekçisini bu yüzden yazdı:
       # kapılar sessizce yeşil kalmadı, gürültüyle düştü. Bekçinin ilk gerçek
       # sınavı buydu ve geçti.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       # `actions/setup-dotnet` yerine resmî kurulum betiği — BİLİNÇLİ.
@@ -86,7 +92,7 @@ jobs:
           dotnet run --project src/LogAnalyzer.Cli --no-build --configuration Release --
           parser test catalog/parsers
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: unit-test-results
@@ -101,7 +107,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Kurulum gerekçesi `build` işindekiyle aynı (codeload kesintileri).
       - name: .NET SDK kur
@@ -158,7 +166,7 @@ jobs:
           if docker ps -a --format '{{.Names}}' | grep -qx lite-ci-smoke; then docker rm -f lite-ci-smoke; fi
           if docker image inspect loganalyzer-lite:ci > /dev/null 2>&1; then docker image rm loganalyzer-lite:ci; fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: lite-test-results
@@ -169,9 +177,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
 
@@ -228,7 +238,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Tip kapısı OpenAPI belgesini `LogAnalyzer.Api`'den üretiyor, yani burada da
       # .NET gerekiyor. Kurulum gerekçesi diğer işlerdekiyle aynı.
@@ -238,7 +250,7 @@ jobs:
           bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -283,8 +295,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: .NET SDK kur
         run: |
@@ -309,8 +322,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: .NET SDK kur
         run: |
@@ -347,7 +361,7 @@ jobs:
           python3 tools/otlp-collector-probe.py --session /tmp/otlp-collector/session.json --evidence-dir /tmp/otlp-independent
           python3 tools/otlp-collector-smoke.py --stop --session-dir /tmp/otlp-collector
           wait "$fixture_pid"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: otlp-durability-evidence
@@ -366,8 +380,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: .NET SDK kur
         run: |
@@ -408,7 +423,7 @@ jobs:
           python3 tools/telemetry-storage-probe.py --session /tmp/telemetry-session/session.json --evidence-dir /tmp/telemetry-independent
           python3 tools/telemetry-storage-smoke.py --stop --session-dir /tmp/telemetry-session
           wait "$fixture_pid"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: telemetry-storage-evidence
@@ -428,15 +443,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: .NET SDK kur
         run: |
           curl -fsSL --retry 5 --retry-all-errors https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
           bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -495,7 +511,7 @@ jobs:
           python3 tools/telemetry-evidence-smoke.py --stop --session /tmp/evidence-session/session.json
           wait "$fixture_pid"
           python3 -c 'import json; d=json.load(open("/tmp/evidence-session/cleanup.json")); assert d["finished"] and not d["owned_pid_alive"] and not d["owned_container_alive"] and d["elapsed_seconds"] < 30'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: telemetry-evidence-results
@@ -518,15 +534,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: .NET SDK kur
         run: |
           curl -fsSL --retry 5 --retry-all-errors https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
           bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -590,7 +607,7 @@ jobs:
           python3 tools/topology-graph-smoke.py --stop --session /tmp/topology-session/session.json
           wait "$fixture_pid"
           python3 -c 'import json; d=json.load(open("/tmp/topology-session/cleanup.json")); assert d["finished"] and not d["owned_pid_alive"] and not d["owned_container_alive"] and d["elapsed_seconds"] < 30'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: topology-graph-results
@@ -614,11 +631,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sidecar imajı `python:3.13-slim`; testler üretimde kurulacak olandan
       # başka bir sürümde koşmamalı.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
 
@@ -652,11 +671,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Backend `requires-python >=3.13`; sidecar imajı da `python:3.13-slim`.
       # Derleme hattı üretimde kurulacak olandan başka bir sürümde koşmamalı.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
 
@@ -741,7 +762,9 @@ jobs:
           CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Göçler ürünün KENDİ migrator'ı ile uygulanıyor, elle `.sql` çalıştırarak
       # değil. Kapı 2'nin bütün değeri "ClickHouse gerçekte ne diyor" olduğuna
@@ -767,7 +790,7 @@ jobs:
           LOGANALYZER_CLICKHOUSE: "Host=localhost;Port=8123;Database=loganalyzer;Username=loganalyzer;Password=loganalyzer"
         run: dotnet run --project src/LogAnalyzer.Cli --configuration Release -- schema migrate db/clickhouse
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
 
@@ -820,7 +843,9 @@ jobs:
     # ClickHouse + Postgres + RustFS container'ları ayağa kalkıyor.
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # `actions/setup-dotnet` yerine resmî kurulum betiği — BİLİNÇLİ.
       # Action'ın kendisi `codeload.github.com`'dan iniyor ve GitHub orayı
@@ -846,7 +871,7 @@ jobs:
           --logger "trx;LogFileName=integration.trx"
           --results-directory TestResults
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: integration-test-results
@@ -867,7 +892,9 @@ jobs:
     # Yığın + iki derleme + tarayıcı gezintisi. Entegrasyon işinden uzun.
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Gerekçesi `integration` işindekiyle aynı: `actions/setup-dotnet`
       # codeload'dan iniyor ve sınırlandığında iş kurulumda ölüyor.
@@ -877,7 +904,7 @@ jobs:
           bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -937,7 +964,7 @@ jobs:
           git diff --stat -- docs/ekran-goruntuleri/uctan-uca/
 
       # İz ve video yalnızca düşen koşumda üretiliyor (`retain-on-failure`).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: uctan-uca-izler
@@ -959,7 +986,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Compose yapılandırması geçerli mi
         working-directory: deploy
@@ -1005,8 +1034,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: .NET SDK kur
