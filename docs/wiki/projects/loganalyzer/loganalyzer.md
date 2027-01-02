@@ -9,7 +9,7 @@ relationships:
   - target: "[[skills/paralel-ajan-koordinasyonu]]"
     type: uses
 sources: [README.md, CLAUDE.md, docs/epic/f2-kapanis/index.md]
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=8eeb0b31e9d4 docs/epic/f2-kapanis/index.md=373340ca64ab"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=62967b37ce79 docs/epic/f2-kapanis/index.md=373340ca64ab"
 summary: Plugin tabanlı, çok formatlı ve çok dilli log analiz platformu. F1 (boru hattı) ve F2 (görünürlük) kapandı; F3 ölçüm ağırlıklı faz.
 provenance:
   extracted: 0.9
@@ -44,7 +44,7 @@ Kapanış belgesi ve F3'e devredilenler: [[references/f2-kapanis]].
 
 - **LogAnalyzer Lite** — README'ye sonradan (d10673e) eklenen hafif mod: olay
   kara kutusu; 4xx/5xx yanıtları ve istisnaları saklıyor, başarılı istekleri
-  yalnızca sayaç olarak tutuyor. Ayrı bir `net8.0` projesi
+  yalnızca sayaç ve ortalama süre olarak tutuyor. Ayrı bir `net8.0` projesi
   (`src/LogAnalyzer.Lite`, kendi `global.json`'u ve `Directory.Build.props`'u),
   `deploy/docker-compose.lite.yml` ile kalkıyor. Core kompozisyonunun parçası
   değil; birim test kapılarının ürün keşfinde **beyanlı tek istisna**

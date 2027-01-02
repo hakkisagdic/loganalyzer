@@ -9,7 +9,7 @@ relationships:
   - target: "[[projects/loganalyzer/loganalyzer]]"
     type: related_to
 sources: [docs/graphify.md, CLAUDE.md, README.md]
-source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=8eeb0b31e9d4 docs/graphify.md=5cc01d2e969c"
+source_digest: "sha256-12/v1 CLAUDE.md=ca854bb3fb99 README.md=62967b37ce79 docs/graphify.md=5cc01d2e969c"
 summary: docs/graphify.md özeti — kod grafını tree-sitter AST'siyle LLM'siz üreten yerel araç; 8.280 düğüm, 18.892 kenar, sıfır token maliyeti.
 provenance:
   extracted: 0.9
